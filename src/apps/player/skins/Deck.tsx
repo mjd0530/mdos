@@ -9,7 +9,26 @@ import { formatTime } from '../queue';
 import { Spectrum } from '../Spectrum';
 import styles from './Deck.module.css';
 
-type Panel = 'playlist' | 'lyrics' | 'album';
+type Panel = 'playlist' | 'lyrics' | 'albums';
+
+const PANELS = ['playlist', 'lyrics', 'albums'] as const;
+const PANEL_LABEL = {
+  playlist: 'Playlist',
+  lyrics: 'Lyrics',
+  albums: 'Albums',
+};
+
+const songCount = (album: Album) =>
+  `${album.tracks.length} ${album.tracks.length === 1 ? 'song' : 'songs'}`;
+
+const totalTime = (album: Album) =>
+  formatTime(album.tracks.reduce((sum, t) => sum + t.duration, 0));
+
+/** Focus an element once React has drawn the panel it lives in. */
+const focusSoon = (selector: string, preventScroll = false) =>
+  requestAnimationFrame(() =>
+    document.querySelector<HTMLElement>(selector)?.focus({ preventScroll }),
+  );
 
 const REPEAT_LABEL = {
   off: 'Repeat: off',
@@ -39,6 +58,9 @@ export function Deck({
   // that's playing. Before anything plays it shows the first album.
   const album = albums.find((a) => a.id === browsing) ?? s.album ?? albums[0];
   const [panel, setPanel] = useState<Panel>('playlist');
+  // The Albums tab shows the list, or one album's details when this is set.
+  const [info, setInfo] = useState<string | null>(null);
+  const infoAlbum = albums.find((a) => a.id === info);
   const playingIndex = s.order[s.pos];
   const duration = s.duration || track?.duration || 0;
   const marquee = track
@@ -46,6 +68,21 @@ export function Deck({
     : album
       ? `${album.artist} · ${album.title}`
       : 'No music yet';
+
+  /** Albums → an album's songs, with focus on its first song. */
+  const showSongs = (id: string) => {
+    onBrowse(id);
+    setInfo(null);
+    setPanel('playlist');
+    focusSoon('#deck-panel [data-songs] button');
+  };
+
+  /** Back to the album list, with focus on the album that was being looked at. */
+  const showAlbums = (id: string | undefined) => {
+    setInfo(null);
+    setPanel('albums');
+    if (id) focusSoon(`#deck-panel [data-album="${id}"]`);
+  };
 
   const play = () => {
     if (s.album) s.toggle();
@@ -191,7 +228,7 @@ export function Deck({
       </div>
 
       <div className={styles.tabs} role="tablist" aria-label="Show">
-        {(['playlist', 'lyrics', 'album'] as const).map((id) => (
+        {PANELS.map((id) => (
           <button
             key={id}
             type="button"
@@ -200,28 +237,27 @@ export function Deck({
             aria-selected={panel === id}
             aria-controls="deck-panel"
             tabIndex={panel === id ? 0 : -1}
-            onClick={() => setPanel(id)}
+            onClick={() => {
+              setPanel(id);
+              setInfo(null);
+            }}
             onKeyDown={(e) => {
-              const ids = ['playlist', 'lyrics', 'album'] as const;
-              const at = ids.indexOf(id);
+              const at = PANELS.indexOf(id);
               const to =
                 e.key === 'ArrowRight'
-                  ? ids[(at + 1) % 3]
+                  ? PANELS[(at + 1) % PANELS.length]
                   : e.key === 'ArrowLeft'
-                    ? ids[(at + 2) % 3]
+                    ? PANELS[(at + PANELS.length - 1) % PANELS.length]
                     : undefined;
               if (!to) return;
               e.preventDefault();
               e.stopPropagation();
               setPanel(to);
+              setInfo(null);
               document.getElementById(`deck-tab-${to}`)?.focus();
             }}
           >
-            {id === 'playlist'
-              ? 'Playlist'
-              : id === 'lyrics'
-                ? 'Lyrics'
-                : 'Album'}
+            {PANEL_LABEL[id]}
           </button>
         ))}
       </div>
@@ -233,50 +269,43 @@ export function Deck({
         className={styles.panel}
       >
         <ScrollArea active={active}>
-          {panel === 'playlist' && (
+          {panel === 'playlist' && album && (
             <div className={styles.playlist}>
-              {albums.length > 1 && (
-                <ul className={styles.albums} aria-label="Albums">
-                  {albums.map((a) => (
-                    <li key={a.id}>
+              <div className={styles.head}>
+                <button
+                  type="button"
+                  className={styles.back}
+                  onClick={() => showAlbums(album.id)}
+                >
+                  <span aria-hidden="true">‹ </span>Albums
+                </button>
+                <h3>{album.title}</h3>
+              </div>
+              <ol
+                className={styles.tracks}
+                aria-label={`${album.title} songs`}
+                data-songs
+              >
+                {album.tracks.map((t, i) => {
+                  const current =
+                    s.album?.id === album.id && playingIndex === i;
+                  return (
+                    <li key={t.id}>
                       <button
                         type="button"
-                        aria-current={a.id === album?.id || undefined}
-                        onClick={() => onBrowse(a.id)}
+                        aria-current={current || undefined}
+                        onClick={() => s.playAlbum(album, i)}
                       >
-                        <img src={a.coverThumb} alt="" width={32} height={32} />
-                        <span>{a.title}</span>
+                        <span className={styles.n}>{i + 1}.</span>
+                        <span className={styles.title}>{t.title}</span>
+                        <span className={styles.len}>
+                          {formatTime(t.duration)}
+                        </span>
                       </button>
                     </li>
-                  ))}
-                </ul>
-              )}
-              {album && (
-                <ol
-                  className={styles.tracks}
-                  aria-label={`${album.title} songs`}
-                >
-                  {album.tracks.map((t, i) => {
-                    const current =
-                      s.album?.id === album.id && playingIndex === i;
-                    return (
-                      <li key={t.id}>
-                        <button
-                          type="button"
-                          aria-current={current || undefined}
-                          onClick={() => s.playAlbum(album, i)}
-                        >
-                          <span className={styles.n}>{i + 1}.</span>
-                          <span className={styles.title}>{t.title}</span>
-                          <span className={styles.len}>
-                            {formatTime(t.duration)}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
+                  );
+                })}
+              </ol>
             </div>
           )}
           {panel === 'lyrics' && (
@@ -295,38 +324,107 @@ export function Deck({
               )}
             </div>
           )}
-          {panel === 'album' && album && (
-            <div className={styles.album}>
-              <button
-                type="button"
-                className={styles.cover}
-                onClick={() =>
-                  launch('viewer', {
-                    items: [
-                      {
-                        src: album.cover,
-                        alt: album.coverAlt,
-                        title: album.title,
-                      },
-                    ],
-                    index: 0,
-                    set: `album:${album.id}`,
-                  })
-                }
-              >
-                <span className="visually-hidden">View larger: </span>
-                <img
-                  src={album.cover}
-                  alt={album.coverAlt}
-                  width={180}
-                  height={180}
-                />
-              </button>
-              <h3>{album.title}</h3>
-              <p>{[album.artist, album.year].filter(Boolean).join(', ')}</p>
-              {album.credits && (
-                <p className={styles.credits}>{album.credits}</p>
-              )}
+          {panel === 'albums' && !infoAlbum && (
+            <ul className={styles.albums} aria-label="Albums">
+              {albums.map((a) => {
+                const playing = s.album?.id === a.id;
+                const meta = [a.year, songCount(a)].filter(Boolean).join(' · ');
+                return (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      className={styles.pick}
+                      data-album={a.id}
+                      aria-current={a.id === album?.id || undefined}
+                      onClick={() => showSongs(a.id)}
+                    >
+                      <img src={a.coverThumb} alt="" width={40} height={40} />
+                      <span className={styles.albumText}>
+                        <span className={styles.albumTitle}>
+                          {a.title}
+                          {playing && (
+                            <span className={styles.playing}> · Playing</span>
+                          )}
+                        </span>
+                        <span className={styles.meta}>{meta}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.infoButton}
+                      aria-label={`About ${a.title}`}
+                      title="Album info"
+                      onClick={() => {
+                        setInfo(a.id);
+                        focusSoon('#deck-panel [data-info] h3', true);
+                      }}
+                    >
+                      i
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {panel === 'albums' && infoAlbum && (
+            <div className={styles.album} data-info>
+              <div className={styles.head}>
+                <button
+                  type="button"
+                  className={styles.back}
+                  onClick={() => showAlbums(infoAlbum.id)}
+                >
+                  <span aria-hidden="true">‹ </span>Albums
+                </button>
+              </div>
+              <div className={styles.about}>
+                <button
+                  type="button"
+                  className={styles.cover}
+                  onClick={() =>
+                    launch('viewer', {
+                      items: [
+                        {
+                          src: infoAlbum.cover,
+                          alt: infoAlbum.coverAlt,
+                          title: infoAlbum.title,
+                        },
+                      ],
+                      index: 0,
+                      set: `album:${infoAlbum.id}`,
+                    })
+                  }
+                >
+                  <span className="visually-hidden">View larger: </span>
+                  <img
+                    src={infoAlbum.cover}
+                    alt={infoAlbum.coverAlt}
+                    width={96}
+                    height={96}
+                  />
+                </button>
+                <div>
+                  <h3 tabIndex={-1}>{infoAlbum.title}</h3>
+                  <p>
+                    {[infoAlbum.artist, infoAlbum.year]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </p>
+                  <p>
+                    {songCount(infoAlbum)}, {totalTime(infoAlbum)}
+                  </p>
+                  {infoAlbum.credits && (
+                    <p className={styles.credits}>{infoAlbum.credits}</p>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.songsButton}
+                    onClick={() => showSongs(infoAlbum.id)}
+                  >
+                    Show songs
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </ScrollArea>

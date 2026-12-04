@@ -231,7 +231,7 @@
   min-height: 44px;
 }
 
-/* Playlist / Lyrics / Album */
+/* Playlist / Lyrics / Albums */
 .tabs {
   display: flex;
   gap: 4px;
@@ -263,17 +263,8 @@
   padding: 0;
 }
 
-.albums {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 6px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--color-black);
-}
-
-.albums button,
-.tracks button {
+.tracks button,
+.pick {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -287,20 +278,113 @@
   cursor: pointer;
 }
 
-.albums button {
-  width: auto;
+.tracks button[aria-current],
+.pick[aria-current] {
+  background: var(--color-highlight);
+  color: var(--color-highlight-text);
 }
 
-.albums img,
+.tracks button:focus-visible,
+.pick:focus-visible,
+.infoButton:focus-visible,
+.back:focus-visible,
+.songsButton:focus-visible,
+.cover:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Playlist and album-info header: "‹ Albums" and the album's name. */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--color-black);
+}
+
+.head h3 {
+  margin: 0;
+  font-family: var(--font-system);
+  font-size: var(--font-size-body);
+  font-weight: 400;
+}
+
+.back,
+.infoButton,
+.songsButton {
+  min-height: 22px;
+  padding: 0 6px;
+  background: var(--color-chrome-face);
+  color: var(--color-text);
+  border: 1px solid var(--color-black);
+  box-shadow:
+    inset 1px 1px 0 var(--color-bevel-light),
+    inset -1px -1px 0 var(--color-bevel-dark);
+  font: inherit;
+  font-family: var(--font-system);
+  cursor: pointer;
+}
+
+.back:active,
+.infoButton:active,
+.songsButton:active {
+  background: var(--color-highlight);
+  color: var(--color-highlight-text);
+}
+
+/* Albums: one row per album, its cover, title, year and song count. */
+.albums li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.albums li + li {
+  border-top: 1px solid var(--color-grey-2);
+}
+
+.pick {
+  flex: 1;
+  padding: 4px;
+  gap: 8px;
+}
+
+.pick img,
 .cover img {
   image-rendering: auto;
   border: 1px solid var(--color-black);
 }
 
-.albums button[aria-current],
-.tracks button[aria-current] {
-  background: var(--color-highlight);
-  color: var(--color-highlight-text);
+.albumText {
+  display: flex;
+  flex-direction: column;
+}
+
+.albumTitle {
+  font-family: var(--font-system);
+}
+
+.meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.infoButton {
+  min-width: 22px;
+  font-style: italic;
+}
+
+:global([data-device='phone']) .back,
+:global([data-device='tablet']) .back,
+:global([data-device='phone']) .infoButton,
+:global([data-device='tablet']) .infoButton,
+:global([data-device='phone']) .songsButton,
+:global([data-device='tablet']) .songsButton,
+:global([data-device='phone']) .pick,
+:global([data-device='tablet']) .pick {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .n {
@@ -317,7 +401,7 @@
 }
 
 .lyrics h3,
-.album h3 {
+.about h3 {
   margin: 4px 0 8px;
   font-family: var(--font-system);
   font-size: var(--font-size-title);
@@ -334,8 +418,24 @@
   margin: 0 0 6px;
 }
 
+.about h3:focus {
+  outline: none;
+}
+
 .credits {
   color: var(--color-grey-4);
+}
+
+/* Album info: the cover beside its details, so it fits without scrolling. */
+.about {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.about h3 {
+  margin-top: 0;
 }
 
 .cover {

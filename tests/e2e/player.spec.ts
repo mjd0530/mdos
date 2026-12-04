@@ -17,14 +17,15 @@ async function openPlayer(page: Page) {
   return page.getByRole('dialog', { name: 'Music' });
 }
 
-/** Deck: show the Test Tones playlist (album buttons appear only with 2+ albums). */
+/** Deck: show the Test Tones playlist, picked from the Albums tab. */
 async function showTestTones(player: Locator) {
-  // Wait for the player to load before asking whether it has an album list.
+  // Wait for the player to load before switching tabs.
   await expect(player.getByRole('list', { name: /songs$/ })).toBeVisible();
-  const albums = player.getByRole('list', { name: 'Albums' });
-  if (await albums.count()) {
-    await albums.getByRole('button', { name: 'Test Tones' }).click();
-  }
+  await player.getByRole('tab', { name: 'Albums' }).click();
+  await player
+    .getByRole('list', { name: 'Albums' })
+    .getByRole('button', { name: /^Test Tones/ })
+    .click();
   return player.getByRole('list', { name: 'Test Tones songs' });
 }
 
@@ -80,6 +81,43 @@ test('Deck plays, skips, pauses and shows lyrics', async ({ page }) => {
     'Placeholder lyrics',
   );
   await axe(page);
+});
+
+test('Deck Albums tab: pick an album, see its details, go back', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const player = await openPlayer(page);
+  const songs = await showTestTones(player);
+  // Picking an album opens its songs with focus on the first one.
+  await expect(songs.getByRole('button').first()).toBeFocused();
+  await expect(
+    player.getByRole('heading', { name: 'Test Tones' }),
+  ).toBeVisible();
+
+  // "‹ Albums" goes back to the list, focused on the album just shown.
+  await player.getByRole('button', { name: 'Albums', exact: true }).click();
+  const albums = player.getByRole('list', { name: 'Albums' });
+  const testTones = albums.getByRole('button', { name: /^Test Tones/ });
+  await expect(testTones).toBeFocused();
+  await expect(testTones).toContainText('3 songs');
+  await axe(page);
+
+  // Album info: cover, details and a way to its songs.
+  await albums.getByRole('button', { name: 'About Test Tones' }).click();
+  const panel = player.getByRole('tabpanel');
+  await expect(
+    panel.getByRole('heading', { name: 'Test Tones' }),
+  ).toBeFocused();
+  await expect(panel).toContainText('3 songs');
+  await expect(
+    panel.getByRole('button', { name: /^View larger:/ }),
+  ).toBeVisible();
+  await axe(page);
+  await panel.getByRole('button', { name: 'Show songs' }).click();
+  await expect(
+    player.getByRole('list', { name: 'Test Tones songs' }),
+  ).toBeVisible();
 });
 
 test('it has no window frame and moves by its own grip', async ({
