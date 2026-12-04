@@ -10,6 +10,8 @@ import styles from './Pocket.module.css';
 
 type View =
   | { kind: 'main' }
+  | { kind: 'artists' }
+  | { kind: 'artist'; artist: string }
   | { kind: 'albums' }
   | { kind: 'album'; albumId: string }
   | { kind: 'now' }
@@ -55,11 +57,26 @@ export function Pocket({ albums }: { albums: Album[] }) {
   const openAlbum = (album: Album) =>
     push({ kind: 'album', albumId: album.id });
   const onlyAlbum = albums.length === 1 ? albums[0] : undefined;
+  // Each artist once, in the order their first album appears.
+  const artists = [...new Set(albums.map((a) => a.artist))];
+  const albumItems = (list: Album[]): Item[] =>
+    list.map((album) => ({
+      id: album.id,
+      label: album.title,
+      more: true,
+      onSelect: () => openAlbum(album),
+    }));
 
   let title = 'Music';
   let items: Item[] = [];
   if (view.kind === 'main') {
     items = [
+      {
+        id: 'artists',
+        label: 'Artists',
+        more: true,
+        onSelect: () => push({ kind: 'artists' }),
+      },
       onlyAlbum
         ? {
             id: 'songs',
@@ -94,14 +111,20 @@ export function Pocket({ albums }: { albums: Album[] }) {
         onSelect: s.cycleRepeat,
       },
     ];
+  } else if (view.kind === 'artists') {
+    title = 'Artists';
+    items = artists.map((artist) => ({
+      id: `artist:${artist}`,
+      label: artist,
+      more: true,
+      onSelect: () => push({ kind: 'artist', artist }),
+    }));
+  } else if (view.kind === 'artist') {
+    title = view.artist;
+    items = albumItems(albums.filter((a) => a.artist === view.artist));
   } else if (view.kind === 'albums') {
     title = 'Albums';
-    items = albums.map((album) => ({
-      id: album.id,
-      label: album.title,
-      more: true,
-      onSelect: () => openAlbum(album),
-    }));
+    items = albumItems(albums);
   } else if (view.kind === 'album') {
     const album = albums.find((a) => a.id === view.albumId);
     title = album?.title ?? 'Songs';

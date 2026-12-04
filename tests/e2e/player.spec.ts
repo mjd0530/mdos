@@ -90,6 +90,35 @@ test('plays, skips, pauses and shows lyrics', async ({ page }) => {
   await axe(page);
 });
 
+test('Artists drills down to an artist, their albums and songs', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const player = await openPlayer(page);
+  const screen = player.getByRole('region', { name: 'Screen' });
+  await screen.getByRole('button', { name: /^Artists/ }).click();
+  await expect(screen.getByRole('heading', { name: 'Artists' })).toBeVisible();
+  // Real albums are Mixed Solution's; the fixture album's artist is MDOS.
+  await expect(
+    screen.getByRole('button', { name: /^Mixed Solution/ }),
+  ).toBeVisible();
+  await screen.getByRole('button', { name: /^MDOS/ }).click();
+  await expect(screen.getByRole('heading', { name: 'MDOS' })).toBeVisible();
+  await expect(screen.getByRole('list').getByRole('button')).toHaveCount(1);
+  await screen.getByRole('button', { name: /^Test Tones/ }).click();
+  await expect(
+    screen.getByRole('heading', { name: 'Test Tones' }),
+  ).toBeVisible();
+  await expect(screen.getByRole('list').getByRole('button')).toHaveCount(3);
+  await axe(page);
+
+  // Back climbs the same way.
+  await player.getByRole('button', { name: 'Back' }).click();
+  await expect(screen.getByRole('heading', { name: 'MDOS' })).toBeVisible();
+  await player.getByRole('button', { name: 'Back' }).click();
+  await expect(screen.getByRole('heading', { name: 'Artists' })).toBeVisible();
+});
+
 test('it has no window frame and moves by its own grip', async ({
   page,
 }, info) => {
