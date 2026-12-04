@@ -15,6 +15,8 @@ import { emptyTrash, moveToTrash, TRASH, TRASH_FULL } from './trash';
 import { useDeviceMode } from './device';
 import styles from './DesktopIcons.module.css';
 import { useWindows } from './windows/store';
+import { useDesktopPattern } from './visitPattern';
+import { launch } from '../apps/launch';
 
 /** Where each content item sits in content/fs.yaml, so icons keep their slots. */
 const ORDER = new Map(desktop.children.map((node, index) => [node.id, index]));
@@ -48,7 +50,19 @@ export function DesktopIcons() {
 
   const menuItems = (node: VNode | null): ContextMenuItem[] => {
     if (!node) {
-      return [{ id: 'clean-up', label: 'Clean Up Desktop', onSelect: cleanUp }];
+      return [
+        { id: 'clean-up', label: 'Clean Up Desktop', onSelect: cleanUp },
+        {
+          id: 'next-pattern',
+          label: 'Next Desktop Pattern',
+          onSelect: () => useDesktopPattern.getState().next(),
+        },
+        {
+          id: 'choose-pattern',
+          label: 'Desktop Patterns…',
+          onSelect: () => launch('control-panel'),
+        },
+      ];
     }
     const open = { id: 'open', label: 'Open', onSelect: () => openNode(node) };
     if (node.id === TRASH_ID) {

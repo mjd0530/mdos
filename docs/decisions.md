@@ -250,6 +250,7 @@ _2026-11-12 · Accepted (Mike); the desktop pattern is no longer a saved setting
 - **Every visit starts on a random pattern**, one of the ten, never the one shown last time, so a return visit always looks a little different. Only the last pattern shown is stored (`mikeos:lastPattern`, `src/os/visitPattern.ts`).
 - **Control Panel → Desktop Pattern changes it for this visit only.** The choice isn't saved and there is no Random option; the next visit picks again. Restore Defaults and Reset Desktop go back to the pattern the visit started with.
 - A `pattern` left in older saved settings is ignored. Blocked storage still gets a random pattern; repeats just become possible.
+- **Desktop context menu** (right-click / long-press on empty desktop): **Next Desktop Pattern** steps to the next of the ten, wrapping round, and **Desktop Patterns…** opens Control Panel. Both are for this visit only, like Control Panel.
 
 ## D-034 Music player for Mixed Solution
 _2026-11-12 · Accepted (Mike); supersedes D-008_

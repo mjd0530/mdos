@@ -42,17 +42,26 @@ interface DesktopPatternState {
   pattern: PatternName;
   /** Control Panel: show this pattern for the rest of the visit. */
   choose: (pattern: PatternName) => void;
+  /** Desktop menu: step to the next pattern, wrapping round, for this visit. */
+  next: () => void;
   /** Back to the pattern this visit started with. */
   reset: () => void;
 }
 
+/** The pattern after `current`, wrapping round to the first. */
+export function nextPattern(current: PatternName): PatternName {
+  const index = PATTERN_NAMES.indexOf(current);
+  return PATTERN_NAMES[(index + 1) % PATTERN_NAMES.length] ?? 'grey';
+}
+
 /** The desktop pattern: a random one each visit, not a saved setting (D-033). */
-export const useDesktopPattern = create<DesktopPatternState>()((set) => ({
+export const useDesktopPattern = create<DesktopPatternState>()((set, get) => ({
   pattern: visitPick,
   choose: (pattern) => {
     remember(pattern);
     set({ pattern });
   },
+  next: () => get().choose(nextPattern(get().pattern)),
   reset: () => {
     remember(visitPick);
     set({ pattern: visitPick });

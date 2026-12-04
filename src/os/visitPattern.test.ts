@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PATTERNS } from '../assets/patterns';
-import { pickPattern, useDesktopPattern } from './visitPattern';
+import { nextPattern, pickPattern, useDesktopPattern } from './visitPattern';
 
 const names = Object.keys(PATTERNS);
 
@@ -36,5 +36,27 @@ describe('useDesktopPattern', () => {
     expect(useDesktopPattern.getState().pattern).toBe(other);
     useDesktopPattern.getState().reset();
     expect(useDesktopPattern.getState().pattern).toBe(start);
+  });
+
+  it('steps to the next pattern', () => {
+    const start = useDesktopPattern.getState().pattern;
+    useDesktopPattern.getState().next();
+    expect(useDesktopPattern.getState().pattern).toBe(nextPattern(start));
+    expect(useDesktopPattern.getState().pattern).not.toBe(start);
+    useDesktopPattern.getState().reset();
+  });
+});
+
+describe('nextPattern', () => {
+  it('visits every pattern and wraps round', () => {
+    const first = names[0] as keyof typeof PATTERNS;
+    let current = first;
+    const seen = new Set<string>();
+    for (let i = 0; i < names.length; i++) {
+      seen.add(current);
+      current = nextPattern(current);
+    }
+    expect(seen.size).toBe(names.length);
+    expect(current).toBe(first);
   });
 });
