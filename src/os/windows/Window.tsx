@@ -1,6 +1,8 @@
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { useEffect, useId, useMemo, useRef } from 'react';
 import chrome from '../../ui/chrome.module.css';
+import { playSound } from '../sounds';
+import { isOverTrash, useTrashHover } from '../trash';
 import { ScrollArea } from '../../ui/ScrollArea';
 import { WindowFrameContext, type WindowFrame } from './frame';
 import { useWindows, type WindowInstance } from './store';
@@ -52,6 +54,8 @@ export function Window({
   } | null>(null);
 
   const actions = useWindows.getState();
+  // A free-standing window can be dropped on the Trash to close it (D-037).
+  const overTrash = useTrashHover((s) => s.windowId === id);
 
   // Remember what opened this window; closing hands focus back to it. Declared before the
   // "active" effect so that, when another window becomes active, that window wins.
@@ -95,13 +99,33 @@ export function Window({
     const dy = event.clientY - start.pointerY;
     if (start.kind === 'move') {
       actions.move(id, start.rect.x + dx, start.rect.y + dy);
+      if (frameless) {
+        const over = isOverTrash(event.clientX, event.clientY);
+        const hover = useTrashHover.getState().windowId;
+        if (over && hover !== id) useTrashHover.setState({ windowId: id });
+        if (!over && hover === id) useTrashHover.setState({ windowId: null });
+      }
     } else {
       actions.resize(id, start.rect.w + dx, start.rect.h + dy);
     }
   };
 
   const endDrag = () => {
+    const start = drag.current;
     drag.current = null;
+    if (useTrashHover.getState().windowId !== id) return;
+    useTrashHover.setState({ windowId: null });
+    // Put it back where the drag began, so it doesn't reopen over the Trash.
+    if (start) actions.move(id, start.rect.x, start.rect.y);
+    playSound('trash');
+    actions.close(id); // announces "… window closed"
+  };
+
+  const cancelDrag = () => {
+    drag.current = null;
+    if (useTrashHover.getState().windowId === id) {
+      useTrashHover.setState({ windowId: null });
+    }
   };
 
   const onTitleKeyDown = (event: KeyboardEvent) => {
@@ -125,7 +149,7 @@ export function Window({
         onPointerDown: startDrag('move'),
         onPointerMove: onDragMove,
         onPointerUp: endDrag,
-        onPointerCancel: endDrag,
+        onPointerCancel: cancelDrag,
       },
       onGripKeyDown: onTitleKeyDown,
       hintId,
@@ -147,6 +171,7 @@ export function Window({
         data-active={active || undefined}
         data-phone={phone || undefined}
         data-frameless=""
+        data-over-trash={overTrash || undefined}
         hidden={phone && !active}
         inert={phone && !active}
         className={styles.frameless}

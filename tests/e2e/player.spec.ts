@@ -17,15 +17,27 @@ async function openPlayer(page: Page) {
   return page.getByRole('dialog', { name: 'Music' });
 }
 
-/** Deck: show the Test Tones playlist (album buttons appear only with 2+ albums). */
+/** Open the Test Tones song list from the menu screen (through Albums when there are several). */
 async function showTestTones(player: Locator) {
-  // Wait for the player to load before asking whether it has an album list.
-  await expect(player.getByRole('list', { name: /songs$/ })).toBeVisible();
-  const albums = player.getByRole('list', { name: 'Albums' });
-  if (await albums.count()) {
-    await albums.getByRole('button', { name: 'Test Tones' }).click();
+  const screen = player.getByRole('region', { name: 'Screen' });
+  await expect(screen.getByRole('heading', { name: 'Music' })).toBeVisible();
+  const albumsItem = screen.getByRole('button', { name: /^Albums/ });
+  if (await albumsItem.count()) {
+    await albumsItem.click();
+    await screen.getByRole('button', { name: /^Test Tones/ }).click();
+  } else {
+    await screen.getByRole('button', { name: /^Songs/ }).click();
   }
-  return player.getByRole('list', { name: 'Test Tones songs' });
+  await expect(
+    screen.getByRole('heading', { name: 'Test Tones' }),
+  ).toBeVisible();
+  return screen;
+}
+
+/** Close the player with File → Close Window (it has no close button, D-037). */
+async function closePlayer(player: Locator) {
+  await player.page().getByRole('menuitem', { name: 'File' }).click();
+  await player.page().getByRole('menuitem', { name: 'Close Window' }).click();
 }
 
 const nowPlaying = (page: Page) =>
@@ -36,49 +48,45 @@ async function axe(page: Page) {
   expect(results.violations).toEqual([]);
 }
 
-test('Deck plays, skips, pauses and shows lyrics', async ({ page }) => {
+test('plays, skips, pauses and shows lyrics', async ({ page }) => {
   await page.goto('./');
   const player = await openPlayer(page);
-  const songs = await showTestTones(player);
-  await expect(songs.getByRole('button')).toHaveCount(3);
+  const screen = await showTestTones(player);
+  await expect(screen.getByRole('list').getByRole('button')).toHaveCount(3);
   await axe(page);
 
-  await songs.getByRole('button', { name: /Low Tone/ }).click();
+  await screen.getByRole('button', { name: /Low Tone/ }).click();
+  await expect(
+    screen.getByRole('heading', { name: 'Now Playing' }),
+  ).toBeVisible();
   await expect(player.getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(nowPlaying(page)).toBeVisible();
   // Time moves.
-  await expect(
-    player.getByRole('slider', { name: 'Position' }),
-  ).not.toHaveAttribute('aria-valuetext', /^0:00 /, { timeout: 5000 });
+  await expect(screen).not.toContainText('Position 0:00', { timeout: 5000 });
 
   await player.getByRole('button', { name: 'Next' }).click();
-  await expect(songs.locator('[aria-current]')).toContainText('Middle Tone');
+  await expect(screen).toContainText('Middle Tone');
+  await expect(screen).toContainText('2 of 3');
 
   // Space pauses from anywhere in the player (not on a button).
-  await player.getByRole('tab', { name: 'Lyrics' }).click();
-  await expect(player.getByRole('tabpanel')).toContainText(
-    'No lyrics for this song.',
-  );
-  await player.getByRole('tabpanel').click();
+  await screen.click();
   await page.keyboard.press('Space');
   await expect(player.getByRole('button', { name: 'Play' })).toBeVisible();
   await expect(nowPlaying(page)).toHaveCount(0);
 
   // Skipping while paused moves without starting playback.
-  await player.getByRole('tab', { name: 'Playlist' }).click();
   await player.getByRole('button', { name: 'Next' }).click();
-  await expect(songs.locator('[aria-current]')).toContainText('High Tone');
+  await expect(screen).toContainText('High Tone');
   await expect(player.getByRole('button', { name: 'Play' })).toBeVisible();
   await expect(nowPlaying(page)).toHaveCount(0);
 
   await player.getByRole('button', { name: 'Previous' }).click();
   await player.getByRole('button', { name: 'Previous' }).click();
-  await expect(songs.locator('[aria-current]')).toContainText('Low Tone');
+  await expect(screen).toContainText('Low Tone');
   await player.getByRole('button', { name: 'Play' }).click();
-  await player.getByRole('tab', { name: 'Lyrics' }).click();
-  await expect(player.getByRole('tabpanel')).toContainText(
-    'Placeholder lyrics',
-  );
+  await screen.getByRole('button', { name: /^Lyrics/ }).click();
+  await expect(screen.getByRole('heading', { name: 'Lyrics' })).toBeVisible();
+  await expect(screen).toContainText('Placeholder lyrics');
   await axe(page);
 });
 
@@ -89,9 +97,8 @@ test('it has no window frame and moves by its own grip', async ({
   const player = await openPlayer(page);
   // Free-standing (D-035): no System 7 title bar boxes, just the player's own controls.
   await expect(player.getByRole('button', { name: /^Zoom / })).toHaveCount(0);
-  await expect(
-    player.getByRole('button', { name: 'Close Music' }),
-  ).toBeVisible();
+  // No close box either: it closes by dragging to the Trash or File → Close Window.
+  await expect(player.getByRole('button', { name: /^Close/ })).toHaveCount(0);
   test.skip(
     info.project.name === 'mobile',
     'Phones centre it; nothing to move',
@@ -103,6 +110,50 @@ test('it has no window frame and moves by its own grip', async ({
   const after = await player.boundingBox();
   expect(after?.x).toBeGreaterThan(before?.x ?? 0);
   expect(after?.y).toBeGreaterThan(before?.y ?? 0);
+});
+
+test.describe('mouse', () => {
+  test.skip(({ isMobile }) => isMobile, 'mouse drags on desktop only');
+
+  test('dragging the player onto the Trash closes it', async ({ page }) => {
+    await page.goto('./');
+    const player = await openPlayer(page);
+    await player.getByRole('button', { name: 'Play' }).click();
+    await expect(nowPlaying(page)).toBeVisible();
+
+    // Grab the body by its right edge, clear of the screen and wheel.
+    const box = await player.boundingBox();
+    const trash = page
+      .getByRole('listbox', { name: 'Desktop' })
+      .getByRole('option', { name: 'Trash', exact: true });
+    const target = await trash.boundingBox();
+    if (!box || !target) throw new Error('not on screen');
+    const from = { x: box.x + box.width - 8, y: box.y + box.height / 2 };
+    const to = {
+      x: target.x + target.width / 2,
+      y: target.y + target.height / 2,
+    };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) {
+      await page.mouse.move(
+        from.x + ((to.x - from.x) * i) / 6,
+        from.y + ((to.y - from.y) * i) / 6,
+      );
+    }
+    // While over the Trash the player turns see-through and the Trash highlights.
+    await expect(player).toHaveAttribute('data-over-trash', 'true');
+    await page.mouse.up();
+
+    await expect(player).toHaveCount(0);
+    await expect(nowPlaying(page)).toHaveCount(0);
+    await expect(page.getByText('Music window closed')).toBeAttached();
+
+    // It reopens where it was before the drag, not over the Trash.
+    const reopened = await (await openPlayer(page)).boundingBox();
+    expect(Math.round(reopened?.x ?? -1)).toBe(Math.round(box.x));
+    expect(Math.round(reopened?.y ?? -1)).toBe(Math.round(box.y));
+  });
 });
 
 test('music keeps playing behind other windows and stops when closed', async ({
@@ -125,14 +176,13 @@ test('music keeps playing behind other windows and stops when closed', async ({
 
   // The menu-bar note brings the player back to the front.
   await nowPlaying(page).click();
-  await player.getByRole('button', { name: 'Close Music' }).click();
+  await closePlayer(player);
   await expect(nowPlaying(page)).toHaveCount(0);
 });
 
-test('Pocket: menus, keyboard and the remembered look', async ({ page }) => {
+test('menus and keyboard', async ({ page }) => {
   await page.goto('./');
   let player = await openPlayer(page);
-  await player.getByRole('button', { name: 'Switch to Pocket' }).click();
   const screen = player.getByRole('region', { name: 'Screen' });
   await expect(screen.getByRole('heading', { name: 'Music' })).toBeVisible();
   await axe(page);
@@ -166,7 +216,7 @@ test('Pocket: menus, keyboard and the remembered look', async ({ page }) => {
     await player.getByRole('button', { name: 'Back' }).click();
   }
 
-  await player.getByRole('button', { name: 'Close Music' }).click();
+  await closePlayer(player);
   player = await openPlayer(page);
   await expect(player.getByRole('region', { name: 'Screen' })).toBeVisible();
 });
@@ -185,7 +235,7 @@ test('the plain music page has a player for every song', async ({ page }) => {
   await axe(page);
 });
 
-test('both looks pass axe on the Black & White display', async ({ page }) => {
+test('it passes axe on the Black & White display', async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem(
       'mikeos:settings',
@@ -196,17 +246,15 @@ test('both looks pass axe on the Black & White display', async ({ page }) => {
   const player = await openPlayer(page);
   await player.getByRole('button', { name: 'Play' }).click();
   await axe(page);
-  await player.getByRole('button', { name: 'Switch to Pocket' }).click();
-  await axe(page);
 });
 
 test('a song that fails to load says so', async ({ page }) => {
   await page.route('**/*.m4a', (route) => route.abort());
   await page.goto('./');
   const player = await openPlayer(page);
-  const songs = await showTestTones(player);
-  await songs.getByRole('button', { name: /Low Tone/ }).click();
-  await expect(player.getByText("Low Tone couldn't be played.")).toBeVisible();
+  const screen = await showTestTones(player);
+  await screen.getByRole('button', { name: /Low Tone/ }).click();
+  await expect(screen.getByText("Low Tone couldn't be played.")).toBeVisible();
   await expect(player.getByRole('button', { name: 'Play' })).toBeVisible();
 });
 

@@ -37,3 +37,18 @@ export function putAway(node: VNode, at?: { x: number; y: number }) {
   playSound('putAway');
   announce(`${node.name} put back on the desktop`);
 }
+
+/**
+ * A free-standing window (the music player, D-037) being dragged over the Trash: its id,
+ * or null. The Trash icon highlights; dropping it there closes the window.
+ */
+export const useTrashHover = create<{ windowId: string | null }>(() => ({
+  windowId: null,
+}));
+
+/** Whether a point is over the Trash icon on the desktop. */
+export function isOverTrash(x: number, y: number): boolean {
+  const icon = document.querySelector(`[role="option"][data-id="${TRASH_ID}"]`);
+  const r = icon?.getBoundingClientRect();
+  return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}

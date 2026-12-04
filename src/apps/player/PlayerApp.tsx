@@ -1,14 +1,13 @@
 import type { KeyboardEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { albums } from 'virtual:music';
 import { useWindowFrame } from '../../os/windows/frame';
 import { useWindows } from '../../os/windows/store';
 import { Button } from '../../ui/Button';
 import type { AppProps } from '../types';
-import { SKIN_SIZES } from './index';
+import { PLAYER_SIZE } from './index';
 import styles from './PlayerApp.module.css';
-import { usePlayer, type Skin } from './playerStore';
-import { Deck } from './skins/Deck';
+import { usePlayer } from './playerStore';
 import { Pocket } from './skins/Pocket';
 
 const isTyping = (target: EventTarget) => {
@@ -18,25 +17,21 @@ const isTyping = (target: EventTarget) => {
   );
 };
 
-/** The music player (D-034): one engine, two looks. */
+/** The music player (D-034): a handheld with a menu screen and a scroll wheel. */
 export default function PlayerApp({ instanceId, isActive }: AppProps) {
-  const skin = usePlayer((s) => s.skin);
   const frame = useWindowFrame();
-  // The album Deck's playlist shows; Play and Space start it when nothing is loaded.
-  const [browsing, setBrowsing] = useState<string | null>(null);
-  const shown = albums.find((a) => a.id === browsing) ?? albums[0];
+  // Space starts the first album when nothing is loaded.
+  const shown = albums[0];
 
-  const switchSkin = (next: Skin) => usePlayer.getState().setSkin(next);
-
-  // The device is exactly its look's size. The window remembers its last rect, which
-  // may be the other look's (or an older size), so set it on open and on every switch.
+  // The device is exactly its window's size. The window remembers its last rect, which
+  // may be an older size (or the retired Deck look's), so set it on open.
   useEffect(() => {
-    const { w, h } = SKIN_SIZES[skin];
+    const { w, h } = PLAYER_SIZE;
     const win = useWindows.getState().windows.find((x) => x.id === instanceId);
     if (win && (win.rect.w !== w || win.rect.h !== h)) {
       useWindows.getState().resize(instanceId, w, h);
     }
-  }, [skin, instanceId]);
+  }, [instanceId]);
 
   // Opening or activating the window focuses the window itself, which is outside this
   // element and so never sees the player's keys. Step inside, so Space works at once.
@@ -89,16 +84,8 @@ export default function PlayerApp({ instanceId, isActive }: AppProps) {
           <p>No music yet.</p>
           {frame && <Button onClick={frame.close}>Close</Button>}
         </div>
-      ) : skin === 'deck' ? (
-        <Deck
-          albums={albums}
-          active={isActive}
-          onSkin={switchSkin}
-          browsing={browsing}
-          onBrowse={setBrowsing}
-        />
       ) : (
-        <Pocket albums={albums} onSkin={switchSkin} />
+        <Pocket albums={albums} />
       )}
     </div>
   );

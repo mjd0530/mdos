@@ -91,3 +91,8 @@
   flex: none;
   max-width: 100%;
 }
+
+/* Over the Trash (D-037): see-through, so the highlighted Trash shows underneath. */
+.frameless[data-over-trash] {
+  opacity: 0.55;
+}

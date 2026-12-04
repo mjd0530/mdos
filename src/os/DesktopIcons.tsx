@@ -11,7 +11,13 @@ import {
 } from './desktopStore';
 import { IconView } from './IconView';
 import { openNode } from './open';
-import { emptyTrash, moveToTrash, TRASH, TRASH_FULL } from './trash';
+import {
+  emptyTrash,
+  moveToTrash,
+  TRASH,
+  TRASH_FULL,
+  useTrashHover,
+} from './trash';
 import { useDeviceMode } from './device';
 import styles from './DesktopIcons.module.css';
 import { useWindows } from './windows/store';
@@ -27,6 +33,8 @@ export function DesktopIcons() {
   const phone = useDeviceMode() === 'phone';
   const { positions, selectedId, select, place, cleanUp, trashed } =
     useDesktop();
+  // The music player being dragged over the Trash (D-037).
+  const windowOverTrash = useTrashHover((s) => s.windowId !== null);
   const [menu, setMenu] = useState<{ node: VNode | null; at: Point } | null>(
     null,
   );
@@ -93,6 +101,7 @@ export function DesktopIcons() {
         positionOf={phone ? undefined : positionOf}
         onMove={phone ? undefined : place}
         dropTargetId={TRASH_ID}
+        dropTargetHighlighted={windowOverTrash}
         onDropOnTarget={(id, origin) => {
           const node = desktop.children.find((n) => n.id === id);
           if (!node) return;
