@@ -277,7 +277,7 @@ Mike wanted the player to be a device on the desktop, not a program in a window.
 - **Phones:** the device is centred on the screen over the desktop pattern (covering the launcher like any phone window), with a 44px close button. Never opened zoomed on tablets.
 - Replaces D-034's `window.fill`, which is removed.
 - **Fixture album:** the placeholder Test Tones moved to `tests/fixtures/music/` and is added only when `MDOS_TEST_MUSIC` is set (the e2e build), so the site ships only real albums. `E2E_PORT` lets a second checkout run e2e tests at the same time.
-- **Power Up** (Mixed Solution) is the first real album: Beat Grenades (3:43, 4.6 MB at 160 kbps) and the cover. Year, lyrics and the other songs are TODO(mike). The cover Mike supplied is 240px; a larger one would look sharper in Viewer.
+- **Power Up** (Mixed Solution, 2012) is the first real album, all 10 songs: Beat Grenades, Walk To The Beat, Stankin Linkon, SonRise, The Man I Knew, Colors, Power Up, Commanders, Freedom, Bass Jam (31:48, about 40 MB at 160 kbps). It started with Beat Grenades alone; the rest were added 2026-12-04, with titles, order and year from Mike's masters. Lyrics are TODO(mike). The cover Mike supplied is 240px; a larger one would look sharper in Viewer.
 
 ## D-036 Trash: throw things away, never lose them
 _2026-11-13 · Accepted (Mike)_
