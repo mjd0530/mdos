@@ -1,0 +1,23 @@
+title: Let It Grow
+artist: Mixed Solution
+year: 2009
+cover: cover.png
+coverAlt: The words Mixed Solution in large white and teal letters over a white circuit diagram on black, with Let It Grow in small letters above a teal glow at the bottom
+tracks:
+  # TODO(mike): lyrics, one .txt per song (e.g. lyrics: 01.txt).
+  - file: 01.m4a
+    title: Case Sealed
+  - file: 02.m4a
+    title: The Life
+  - file: 03.m4a
+    title: By My Side
+  - file: 04.m4a
+    title: Rewind Ur Face
+  - file: 05.m4a
+    title: Fly
+  - file: 06.m4a
+    title: Next Season
+  - file: 07.m4a
+    title: Yin & Yang
+  - file: 08.m4a
+    title: Creation
