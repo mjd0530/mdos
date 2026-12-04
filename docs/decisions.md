@@ -60,6 +60,7 @@ Each portfolio project is a document file in the Portfolio folder. Double-clicki
 - One document app serves case studies, About, Read Me and Personal notes. No separate "Portfolio app".
 - Case studies are ported from the Astro site's MDX to plain Markdown with front matter (title, client, years, role, scope, impact, images with required `alt`). Full text, not summaries.
 - Long documents scroll inside the window; a heading list in the window's menu lets keyboard and screen-reader users jump between sections.
+- **Reading width:** text keeps a readable measure (580px), while pictures can grow wider with the window (up to 880px).
 
 ## D-010 Sketchbook: local folder + manifest
 _2026-11-10 · Accepted_

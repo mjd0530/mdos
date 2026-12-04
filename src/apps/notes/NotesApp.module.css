@@ -85,9 +85,23 @@
 }
 
 .page {
+  /* Text keeps a readable measure; pictures may grow wider with the window. */
+  --measure: 580px;
+  --measure-wide: 880px;
   margin: 0;
   padding: 12px 16px 24px;
-  max-width: 64ch;
+  max-width: var(--measure-wide);
+}
+
+.page > p,
+.study,
+.body > *,
+.body :global(.doc-caption) {
+  max-width: var(--measure);
+}
+
+.body > :has(> :global(.doc-image)) {
+  max-width: none;
 }
 
 .study {
