@@ -278,6 +278,7 @@ Mike wanted the player to be a device on the desktop, not a program in a window.
 - Replaces D-034's `window.fill`, which is removed.
 - **Fixture album:** the placeholder Test Tones moved to `tests/fixtures/music/` and is added only when `MDOS_TEST_MUSIC` is set (the e2e build), so the site ships only real albums. `E2E_PORT` lets a second checkout run e2e tests at the same time.
 - **Power Up** (Mixed Solution, 2012) is the first real album, all 10 songs: Beat Grenades, Walk To The Beat, Stankin Linkon, SonRise, The Man I Knew, Colors, Power Up, Commanders, Freedom, Bass Jam (31:48, about 40 MB at 160 kbps). It started with Beat Grenades alone; the rest were added 2026-12-04, with titles, order and year from Mike's masters. Lyrics are TODO(mike). The cover Mike supplied is 240px; a larger one would look sharper in Viewer.
+- **Let It Grow** (Mixed Solution, 2009) is the second album, after Power Up in the player (Mike, 2026-12-04), all 8 songs: Case Sealed, The Life, By My Side, Rewind Ur Face, Fly, Next Season, Yin & Yang, Creation (30:54, about 38 MB at 160 kbps). Titles, order, year and the 615×600 cover come from Mike's masters. Lyrics are TODO(mike).
 
 ## D-036 Trash: throw things away, never lose them
 _2026-11-13 · Accepted (Mike)_
