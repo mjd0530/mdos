@@ -4,7 +4,8 @@ import { createContext, useContext } from 'react';
 /**
  * What a free-standing window (`window.frame: 'none'`, D-035) hands its app, which draws
  * its own shape instead of System 7 chrome. The app must render `grip` on the part people
- * drag it by and a close button that calls `close`.
+ * drag it by. `close` is for a close button; the player has none and is closed by
+ * dragging it to the Trash or with File → Close Window (D-037).
  */
 export interface WindowFrame {
   title: string;

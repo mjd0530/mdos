@@ -27,6 +27,8 @@ interface IconViewProps {
   openOn?: 'single' | 'double';
   /** Free layout only: an icon that others can be dropped onto (the Trash). */
   dropTargetId?: string;
+  /** Highlight the drop target from outside (a window dragged over the Trash). */
+  dropTargetHighlighted?: boolean;
   /** An icon was dropped onto `dropTargetId`; `origin` is where its drag started. */
   onDropOnTarget?: (id: string, origin: Point) => void;
   /** Delete or Backspace on a focused icon (Move to Trash). */
@@ -72,6 +74,7 @@ export function IconView({
   onContextMenu,
   openOn = 'double',
   dropTargetId,
+  dropTargetHighlighted = false,
   onDropOnTarget,
   onDelete,
   onDragOut,
@@ -304,7 +307,8 @@ export function IconView({
         {nodes.map((node, index) => {
           const selected = node.id === selectedId;
           const highlighted =
-            selected || (overTarget && node.id === dropTargetId);
+            selected ||
+            ((overTarget || dropTargetHighlighted) && node.id === dropTargetId);
           const position: CSSProperties | undefined =
             layout === 'free' && positionOf
               ? {

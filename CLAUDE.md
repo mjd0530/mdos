@@ -46,7 +46,7 @@ New project, separate from the Astro portfolio (`~/Documents/GitHub/website`). R
 
 ## Visual direction
 - Two looks (D-032): **Colors** (default, System 7 on the Color Classic) and **Black & White** (the original 1-bit look). Everything takes colour from tokens in `tokens.css`; colour values live under `[data-display='color']`. New art needs both a 1-bit drawing and a colour one (palette in `src/ui/pixels.ts`). Text on highlights stays black and must pass 4.5:1.
-- Pixel-exact. Bitmap fonts, crisp edges (`image-rendering: pixelated`), no smooth gradients, blurs or soft shadows.
+- Pixel-exact. Bitmap fonts, crisp edges (`image-rendering: pixelated`), no smooth gradients, blurs or soft shadows. One exception: the music player has soft shadows on the colour display (solid colours, still no gradients; D-037).
 - Lives at `os.mikedemar.com` beside the Astro site (D-002).
 - Original Mike-specific 1-bit icons and 8×8 desktop patterns, drawn as text rows (`src/assets/icons/icons.ts`, `src/assets/patterns.ts`; key in `src/ui/pixels.ts`) and rendered by `PixelIcon` / `patternDataUri`. Selected icons invert. Fonts (D-014): Pixel Operator HB for system chrome, Pixel Operator for text, CC0; 16px or whole multiples only.
 - Design specimen at `/specimen.html` (dev only): add each new building block there for review.

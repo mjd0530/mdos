@@ -56,21 +56,54 @@
   --border-window: 1px solid var(--color-black);
   --shadow-window: 1px 1px 0 var(--color-black);
 
-  /* Music player (D-034): the Deck's LCD and the Pocket's shell and screen. */
-  --player-lcd: var(--color-black);
-  --player-lcd-text: var(--color-white);
-  --player-shell: var(--color-white);
-  --player-wheel: var(--color-white);
+  /* Music player (D-037): the handheld. Flat 1-bit here; the colour display draws it
+     as a photo-real object (soft-touch face in a rubber bumper, glass, graphite wheel). */
+  --player-bumper: var(--color-white);
+  --player-face: var(--color-white);
+  --player-face-low: var(--color-white);
+  --player-bezel: var(--color-black);
   --player-screen: var(--color-white);
+  --player-screen-low: var(--color-white);
+  --player-wheel: var(--color-white);
+  --player-wheel-light: var(--color-white);
+  --player-wheel-dark: var(--color-white);
+  --player-centre: var(--color-white);
+  --player-centre-low: var(--color-white);
+  --player-label: var(--color-black);
 }
 
 /* ---------- Colour display: System 7 on the Color Classic (D-031) ---------- */
 :root[data-display='color'] {
-  --player-lcd: #0a1f0a;
-  --player-lcd-text: #55ff88;
-  --player-shell: #99ccff;
-  --player-wheel: #dddddd;
-  --player-screen: #d8e8f0;
+  --player-bumper: #33373d;
+  --player-face: var(--player-finish-white);
+  --player-face-low: var(--player-finish-white-low);
+  --player-bezel: #141a22;
+  --player-screen: #e2eef5;
+  --player-screen-low: #c8dbe6;
+  --player-wheel: #3b434e;
+  --player-wheel-light: #5b6572;
+  --player-wheel-dark: #20252c;
+  --player-centre: #e4e8ec;
+  --player-centre-low: #a9b2bc;
+  --player-label: #e8ebef;
+  /* Body colours, one picked each time the player opens (src/apps/player/finish.ts). */
+  --player-finish-white: #fbfbf9;
+  --player-finish-white-low: #d9d9d4;
+  --player-finish-silver: #e4e7ea;
+  --player-finish-silver-low: #b3bac2;
+  --player-finish-blue: #acd0f2;
+  --player-finish-blue-low: #77a5d3;
+  --player-finish-pink: #f5bcd3;
+  --player-finish-pink-low: #d88dad;
+  --player-finish-green: #c4e4a8;
+  --player-finish-green-low: #92c072;
+  --player-finish-gold: #f0dca6;
+  --player-finish-gold-low: #cdb170;
+  /* Light and shadow for the photo-real device. */
+  --player-shine: rgb(255 255 255 / 0.85);
+  --player-shine-soft: rgb(255 255 255 / 0.3);
+  --player-shadow: rgb(20 25 35 / 0.45);
+  --player-shadow-soft: rgb(20 25 35 / 0.18);
   --color-chrome-face: #dddddd;
   --color-title-stripe: #999999;
   --color-title-stripe-light: #ffffff;

@@ -1,10 +1,7 @@
 import { defineApp } from '../types';
 
-/** Window size for each look (D-034). */
-export const SKIN_SIZES = {
-  deck: { w: 400, h: 480 },
-  pocket: { w: 240, h: 420 },
-} as const;
+/** The player's size: the device is exactly its window (D-035). */
+export const PLAYER_SIZE = { w: 272, h: 476 } as const;
 
 export default defineApp({
   id: 'player',
@@ -13,7 +10,7 @@ export default defineApp({
   icon: 'player',
   instances: 'single',
   inMarkMenu: true,
-  // Free-standing (D-035): each look draws its own device, with no window frame.
-  window: { size: SKIN_SIZES.deck, frame: 'none' },
+  // Free-standing (D-035): it draws its own device, with no window frame.
+  window: { size: PLAYER_SIZE, frame: 'none' },
   load: () => import('./PlayerApp'),
 });

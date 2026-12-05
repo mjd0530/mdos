@@ -5,25 +5,20 @@ import { announce } from '../../os/announce';
 import { useNowPlaying } from '../../os/nowPlayingStore';
 import { onClearSaved, storage } from '../../os/persist';
 import { useWindows } from '../../os/windows/store';
-import { ensureAnalyser } from './analyser';
 import { updateMediaSession } from './mediaSession';
 import { makeOrder, nextPos, prevPos, type Repeat } from './queue';
-
-export type Skin = 'deck' | 'pocket';
 
 /** What the player remembers between visits (D-034). Never the song or position. */
 export interface PlayerPrefs {
   volume: number;
   shuffle: boolean;
   repeat: Repeat;
-  skin: Skin;
 }
 
 export const DEFAULT_PREFS: PlayerPrefs = {
   volume: 0.8,
   shuffle: false,
   repeat: 'off',
-  skin: 'deck',
 };
 
 export function sanitizePrefs(saved: unknown): PlayerPrefs {
@@ -41,8 +36,6 @@ export function sanitizePrefs(saved: unknown): PlayerPrefs {
       v.repeat === 'off' || v.repeat === 'all' || v.repeat === 'one'
         ? v.repeat
         : DEFAULT_PREFS.repeat,
-    skin:
-      v.skin === 'deck' || v.skin === 'pocket' ? v.skin : DEFAULT_PREFS.skin,
   };
 }
 
@@ -69,7 +62,6 @@ export interface PlayerState extends PlayerPrefs {
   setVolume: (volume: number) => void;
   toggleShuffle: () => void;
   cycleRepeat: () => void;
-  setSkin: (skin: Skin) => void;
   /** Stop and forget the song (the player window closed). */
   stop: () => void;
 }
@@ -81,8 +73,8 @@ export const currentTrack = (s: {
   pos: number;
 }): Track | undefined => s.album?.tracks[s.order[s.pos] ?? -1];
 
-// One audio element for the whole app, outside React: collapsing the window, switching
-// skins or re-rendering never interrupts the music.
+// One audio element for the whole app, outside React: collapsing the window or
+// re-rendering never interrupts the music.
 let audio: HTMLAudioElement | undefined;
 /** True while one song is being swapped for the next during playback. */
 let switching = false;
@@ -136,7 +128,6 @@ function element(): HTMLAudioElement {
  * and the element's own play/pause events keep `playing` right.
  */
 function start(el: HTMLAudioElement) {
-  ensureAnalyser(el);
   el.play().catch((error: unknown) => {
     if ((error as { name?: string } | null)?.name !== 'AbortError') {
       switching = false;
@@ -271,7 +262,6 @@ export const usePlayer = create<PlayerState>()(
               : 'Repeat this song',
         );
       },
-      setSkin: (skin) => set({ skin }),
       stop: () => {
         switching = false;
         set({ error: null });
@@ -294,11 +284,10 @@ export const usePlayer = create<PlayerState>()(
       name: 'mikeos:player',
       version: 1,
       storage,
-      partialize: ({ volume, shuffle, repeat, skin }) => ({
+      partialize: ({ volume, shuffle, repeat }) => ({
         volume,
         shuffle,
         repeat,
-        skin,
       }),
       merge: (saved, current) => ({ ...current, ...sanitizePrefs(saved) }),
     },

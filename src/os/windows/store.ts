@@ -56,7 +56,8 @@ interface WindowsState {
   openZoomed: boolean;
 
   open: (options: OpenOptions) => string;
-  close: (id: string) => void;
+  /** Closes the window. `sound: false` leaves the sound to the caller (a Trash drop plays its own). */
+  close: (id: string, options?: { sound?: boolean }) => void;
   setTitle: (id: string, title: string) => void;
   /** Re-launching an open window can hand it new data (e.g. a different picture). */
   setPayload: (id: string, payload: unknown) => void;
@@ -153,7 +154,7 @@ export const useWindows = create<WindowsState>()(
           return id;
         },
 
-        close: (id) => {
+        close: (id, options) => {
           const win = get().windows.find((w) => w.id === id);
           if (!win) return;
           remember(id);
@@ -162,7 +163,7 @@ export const useWindows = create<WindowsState>()(
             order: state.order.filter((other) => other !== id),
           }));
           announce(`${win.title} window closed`);
-          playSound('close');
+          if (options?.sound !== false) playSound('close');
         },
 
         setTitle: (id, title) => {

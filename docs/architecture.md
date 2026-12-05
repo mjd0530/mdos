@@ -130,7 +130,7 @@ export default defineApp({
 | Control Panel | app | Desktop pattern (this visit only; random each visit, D-033), sounds, screensaver, cursor clock, reset |
 | Trash | app | What's been thrown away from the desktop (D-036); Put Away or drag out. Its desktop icon is a shell item (`src/os/trash.ts`), not content |
 | Screensaver | system | Not a window; idle overlay owned by the shell |
-| Music | app | Mixed Solution albums (D-034): two looks (Deck, Pocket), lyrics, Media Session; plays while the window is open, stops when it closes. Free-standing (`window.frame: 'none'`, D-035) |
+| Music | app | Mixed Solution albums (D-034): a handheld with a menu screen and scroll wheel (D-037), lyrics, Media Session; plays while the window is open, stops when it closes. Free-standing (`window.frame: 'none'`, D-035) |
 
 ## 6. Window manager
 
