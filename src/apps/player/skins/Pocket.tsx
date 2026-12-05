@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Album } from '../../../music/types';
 import { useWindowFrame } from '../../../os/windows/frame';
 import { Glyph } from '../Glyph';
-import { pickForThisOpening } from '../finish';
+import { pickForThisOpening, rememberFinish } from '../finish';
 import { currentTrack, usePlayer } from '../playerStore';
 import { formatTime } from '../queue';
 import styles from './Pocket.module.css';
@@ -32,6 +32,7 @@ export function Pocket({ albums }: { albums: Album[] }) {
   const frame = useWindowFrame();
   // A new body colour each time the player opens (D-037).
   const [finish] = useState(pickForThisOpening);
+  useEffect(() => rememberFinish(finish), [finish]);
   const s = usePlayer();
   const track = currentTrack(s);
   const [stack, setStack] = useState<View[]>([{ kind: 'main' }]);

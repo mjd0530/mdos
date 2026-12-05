@@ -27,7 +27,8 @@ export function pickFinish(
   return choices[Math.floor(random() * choices.length)] ?? 'white';
 }
 
-/** The finish for this opening of the player, remembered so the next one differs. */
+/** A finish for this opening of the player: any but the one shown last time. Pure, so
+ *  React may call it more than once; `rememberFinish` stores the one actually shown. */
 export function pickForThisOpening(): Finish {
   let last: string | null = null;
   try {
@@ -35,11 +36,14 @@ export function pickForThisOpening(): Finish {
   } catch {
     /* blocked storage: any finish will do */
   }
-  const picked = pickFinish(last);
+  return pickFinish(last);
+}
+
+/** Remember the finish on screen, so the next opening picks a different one. */
+export function rememberFinish(finish: Finish) {
   try {
-    window.localStorage.setItem(LAST_FINISH_KEY, picked);
+    window.localStorage.setItem(LAST_FINISH_KEY, finish);
   } catch {
     /* blocked storage: repeats just become possible */
   }
-  return picked;
 }

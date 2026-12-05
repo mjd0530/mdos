@@ -56,6 +56,15 @@ export function Window({
   const actions = useWindows.getState();
   // A free-standing window can be dropped on the Trash to close it (D-037).
   const overTrash = useTrashHover((s) => s.windowId === id);
+  // A window that goes away mid-drag must not leave the Trash highlighted.
+  useEffect(
+    () => () => {
+      if (useTrashHover.getState().windowId === id) {
+        useTrashHover.setState({ windowId: null });
+      }
+    },
+    [id],
+  );
 
   // Remember what opened this window; closing hands focus back to it. Declared before the
   // "active" effect so that, when another window becomes active, that window wins.
@@ -115,8 +124,10 @@ export function Window({
     drag.current = null;
     if (useTrashHover.getState().windowId !== id) return;
     useTrashHover.setState({ windowId: null });
+    // Only a drag that is under way can drop the window on the Trash.
+    if (!start || start.kind !== 'move') return;
     // Put it back where the drag began, so it doesn't reopen over the Trash.
-    if (start) actions.move(id, start.rect.x, start.rect.y);
+    actions.move(id, start.rect.x, start.rect.y);
     playSound('trash');
     actions.close(id); // announces "… window closed"
   };
