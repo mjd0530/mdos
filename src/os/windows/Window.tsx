@@ -129,7 +129,7 @@ export function Window({
     // Put it back where the drag began, so it doesn't reopen over the Trash.
     actions.move(id, start.rect.x, start.rect.y);
     playSound('trash');
-    actions.close(id); // announces "… window closed"
+    actions.close(id, { sound: false }); // announces "… window closed"; the Trash sound is the only one
   };
 
   const cancelDrag = () => {
