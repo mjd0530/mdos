@@ -1,0 +1,27 @@
+title: Power Up
+artist: Mixed Solution
+year: 2012
+cover: cover.jpg
+coverAlt: The Mixed Solution "MS" logo glowing bright blue in an oval, above the words Power Up, on a dark blue background
+tracks:
+  # TODO(mike): lyrics, one .txt per song (e.g. lyrics: 01.txt).
+  - file: 01.m4a
+    title: Beat Grenades
+  - file: 02.m4a
+    title: Walk To The Beat
+  - file: 03.m4a
+    title: Stankin Linkon
+  - file: 04.m4a
+    title: SonRise
+  - file: 05.m4a
+    title: The Man I Knew
+  - file: 06.m4a
+    title: Colors
+  - file: 07.m4a
+    title: Power Up
+  - file: 08.m4a
+    title: Commanders
+  - file: 09.m4a
+    title: Freedom
+  - file: 10.m4a
+    title: Bass Jam

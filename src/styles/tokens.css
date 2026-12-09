@@ -1,0 +1,117 @@
+/*
+ * Design tokens. Placeholder values for the scaffold; the System 7 palette,
+ * fonts and patterns are defined in step 2 (docs/implementation-plan.md).
+ * Components use these variables only, never raw colours or sizes.
+ */
+:root {
+  /* Colour: black, white and a short grey ramp (D-004). */
+  --color-black: #000;
+  --color-white: #fff;
+  --color-grey-1: #ddd;
+  --color-grey-2: #bbb;
+  --color-grey-3: #888;
+  --color-grey-4: #555;
+
+  --color-text: var(--color-black);
+  --color-surface: var(--color-white);
+  --color-desktop: var(--color-white);
+  --color-focus: var(--color-black);
+
+  /* Chrome and selection (D-031). The 1-bit values below reproduce the original look;
+     [data-display='color'] swaps in System 7 colour. Highlight colours are set on :root
+     by src/os/display.ts from the visitor's choice. */
+  --color-chrome-face: var(--color-white);
+  --color-title-stripe: var(--color-black);
+  --color-title-stripe-light: transparent;
+  --color-bevel-light: transparent;
+  --color-bevel-dark: transparent;
+  --color-scroll-thumb: var(--color-white);
+  --color-highlight: var(--color-black);
+  --color-highlight-text: var(--color-white);
+
+  /* 50% checkerboard: the classic grey desktop, drawn as 1px black dots. */
+  --pattern-desktop: conic-gradient(
+    var(--color-black) 25%,
+    transparent 0 50%,
+    var(--color-black) 0 75%,
+    transparent 0
+  );
+
+  /* Spacing: 4px base. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  /* Type (D-014). Pixel fonts: sizes are whole multiples of 16px only. */
+  --font-system: 'Pixel Operator HB', 'Pixel Operator', monospace;
+  --font-document: 'Pixel Operator', monospace;
+  --font-size-body: 16px;
+  --font-size-title: 16px;
+  --font-size-display: 32px;
+  --line-height-body: 1.25; /* 20px at 16px */
+
+  /* Chrome. */
+  --border-window: 1px solid var(--color-black);
+  --shadow-window: 1px 1px 0 var(--color-black);
+
+  /* Music player (D-037): the handheld. Flat 1-bit here; the colour display draws it
+     as a photo-real object (soft-touch face in a rubber bumper, glass, graphite wheel). */
+  --player-bumper: var(--color-white);
+  --player-face: var(--color-white);
+  --player-face-low: var(--color-white);
+  --player-bezel: var(--color-black);
+  --player-screen: var(--color-white);
+  --player-screen-low: var(--color-white);
+  --player-wheel: var(--color-white);
+  --player-wheel-light: var(--color-white);
+  --player-wheel-dark: var(--color-white);
+  --player-centre: var(--color-white);
+  --player-centre-low: var(--color-white);
+  --player-label: var(--color-black);
+}
+
+/* ---------- Colour display: System 7 on the Color Classic (D-031) ---------- */
+:root[data-display='color'] {
+  --player-bumper: #33373d;
+  --player-face: var(--player-finish-white);
+  --player-face-low: var(--player-finish-white-low);
+  --player-bezel: #141a22;
+  --player-screen: #e2eef5;
+  --player-screen-low: #c8dbe6;
+  --player-wheel: #3b434e;
+  --player-wheel-light: #5b6572;
+  --player-wheel-dark: #20252c;
+  --player-centre: #e4e8ec;
+  --player-centre-low: #a9b2bc;
+  --player-label: #e8ebef;
+  /* Body colours, one picked each time the player opens (src/apps/player/finish.ts). */
+  --player-finish-white: #fbfbf9;
+  --player-finish-white-low: #d9d9d4;
+  --player-finish-silver: #e4e7ea;
+  --player-finish-silver-low: #b3bac2;
+  --player-finish-blue: #acd0f2;
+  --player-finish-blue-low: #77a5d3;
+  --player-finish-pink: #f5bcd3;
+  --player-finish-pink-low: #d88dad;
+  --player-finish-green: #c4e4a8;
+  --player-finish-green-low: #92c072;
+  --player-finish-gold: #f0dca6;
+  --player-finish-gold-low: #cdb170;
+  /* Light and shadow for the photo-real device. */
+  --player-shine: rgb(255 255 255 / 0.85);
+  --player-shine-soft: rgb(255 255 255 / 0.3);
+  --player-shadow: rgb(20 25 35 / 0.45);
+  --player-shadow-soft: rgb(20 25 35 / 0.18);
+  --color-chrome-face: #dddddd;
+  --color-title-stripe: #999999;
+  --color-title-stripe-light: #ffffff;
+  --color-bevel-light: #ffffff;
+  --color-bevel-dark: #888888;
+  --color-scroll-thumb: var(--color-highlight);
+  --color-focus: #3366cc;
+  /* Defaults until display.ts sets the visitor's choice. */
+  --color-highlight: #ccccff;
+  --color-highlight-text: #000000;
+}

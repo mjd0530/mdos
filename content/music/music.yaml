@@ -1,0 +1,6 @@
+# The music player's library. List album folders (content/music/<folder>/album.yaml) in
+# the order they should appear. How to add an album: docs/content.md → Music.
+# TODO(mike): the third Mixed Solution album.
+albums:
+  - power-up
+  - let-it-grow

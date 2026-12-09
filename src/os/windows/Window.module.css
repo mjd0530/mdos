@@ -1,0 +1,98 @@
+.window {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+/* The striped title bar already shows which window is active. */
+.window:focus {
+  outline: none;
+}
+
+.titleBar {
+  flex: none;
+  touch-action: none; /* dragging a title bar must not scroll the page */
+  cursor: default;
+}
+
+.window[data-collapsed] .titleBar {
+  border-bottom: 0;
+}
+
+.title:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.body {
+  flex: 1;
+}
+
+.grow {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: nwse-resize;
+}
+
+.growActive {
+  background: var(--art-grow-box) center / 16px 16px no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Fingers need a bigger handle than 15px: extend the hit area outside the corner. */
+@media (pointer: coarse) {
+  .grow {
+    inset: -14px -6px -6px -14px;
+    background-position: 14px 14px;
+  }
+}
+
+/* .window is display:flex, which would override the [hidden] default. */
+.window[hidden] {
+  display: none;
+}
+
+/* Phones: every window is full screen; nothing to drag. */
+.window[data-phone] .titleBar {
+  cursor: default;
+}
+
+/* Free-standing windows (D-035): the app draws its own shape. */
+.frameless {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.frameless:focus {
+  outline: none;
+}
+
+.frameless[hidden] {
+  display: none;
+}
+
+.framelessBody {
+  width: 100%;
+  height: 100%;
+}
+
+/* Phones: the device sits centred on the screen over the desktop pattern. */
+.frameless[data-phone] {
+  inset: 0;
+  /* Covers the launcher like any phone window, showing the desktop pattern. */
+  background: var(--color-desktop) var(--desktop-pattern);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}
+
+.frameless[data-phone] .framelessBody {
+  flex: none;
+  max-width: 100%;
+}
+
+/* Over the Trash (D-037): see-through, so the highlighted Trash shows underneath. */
+.frameless[data-over-trash] {
+  opacity: 0.55;
+}
