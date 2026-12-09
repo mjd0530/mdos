@@ -2,7 +2,7 @@
 
 > Decisions: `docs/decisions.md`. Design: `docs/architecture.md`. Build order: `docs/implementation-plan.md`.
 
-An interactive, browser-based desktop OS inspired by early Macintosh System 1–7, serving as Mike DeMar's personal portfolio. Visitors explore files, folders and apps that reveal Mike's work, art and personality. It should feel like a working computer, not a website with a retro skin.
+An interactive, browser-based desktop OS inspired by early Macintosh System 1–7, serving as Mike DeMar's personal playground (D-039; the portfolio is mikedemar.com). Visitors explore files, folders and apps that show what Mike is making and playing with. It should feel like a working computer, not a website with a retro skin.
 
 New project, separate from the Astro portfolio (`~/Documents/GitHub/website`). Reuse its content and decisions, not its framework.
 
@@ -26,7 +26,7 @@ New project, separate from the Astro portfolio (`~/Documents/GitHub/website`). R
 - No new dependency without stating why and the alternative.
 - Commands: `npm run dev` · `build` · `preview` · `check` (tsc) · `lint` (oxlint + Prettier) · `test` (Vitest) · `e2e` (Playwright + axe, builds first, port 4330).
 - Node 24 LTS (`.nvmrc`); CI uses it. Local npm 10 has a resolver bug with this tree: install with `npx npm@11 install`.
-- Music audio (D-034) is in **Git LFS** (`.gitattributes`); install `git-lfs` before committing audio. Encode masters with `scripts/encode-music.sh`; masters (`music-masters/`) never go in git. E2E builds add the fixture album `tests/fixtures/music/` (`MDOS_TEST_MUSIC`); `E2E_PORT` picks another port for a second checkout.
+- Music audio (D-034) is in **Git LFS** (`.gitattributes`); install `git-lfs` before committing audio. Encode masters with `scripts/encode-music.sh`; masters (`music-masters/`) never go in git. E2E builds add the fixture album `tests/fixtures/music/` (`MDOS_TEST_MUSIC`) and use the fuller fixture desktop `tests/fixtures/fs.yaml` (`MDOS_TEST_DESKTOP`, D-039); `E2E_PORT` picks another port for a second checkout.
 
 ## Architecture
 - `src/os/` shell: `OS` (desktop + alerts), `menubar/` (MenuBar, menu types), `menus.ts` (system menus as data), Clock, Announcer (`announce()`), `windows/` (store, geometry, Window, WindowLayer), DesktopIcons + `desktopStore`, IconView (desktop, Files, Trash; drop target and drag-out), `trash.ts` (Trash icon, `moveToTrash`, `putAway`; D-036), `open.ts` (`openNode`: the only way to open a VNode), `persist.ts` (safe `storage` for Zustand `persist`; all keys start `mikeos:`; sanitise on load), `settings.ts` (visitor preferences shown in Control Panel; add a setting only with the feature it controls). Menus are data (`MenuDef`), not JSX.
@@ -37,7 +37,7 @@ New project, separate from the Astro portfolio (`~/Documents/GitHub/website`). R
 
 ## Virtual filesystem and content
 - `content/` holds all content (Markdown + `fs.yaml` + images); guide: `docs/content.md`. `build/content-plugin.ts` validates it and emits `virtual:vfs` + lazy `virtual:doc/<id>` modules; read them via `src/vfs` (`desktop`, `findNode`, `pathTo`, `loadDoc`).
-- Node kinds: folder (→ Files), doc (→ Notes), app, link. Body headings start at `##`.
+- Node kinds: folder (→ Files), doc (→ Notes), app, link. Body headings start at `##`. `fs.yaml` `menu:` lists docs and links in the MDOS menu instead of on the desktop (the Read Me; D-039).
 - Music: `content/music/` (`music.yaml` + one `album.yaml` per album) → `virtual:music`, read only by the player (`src/apps/player/`).
 - Read-only for visitors. Required `alt` on every image. Don't invent facts, metrics or quotes; leave `TODO(mike):`.
 

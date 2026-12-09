@@ -46,7 +46,16 @@ export function contentPlugin(): Plugin {
 
   // Validate synchronously, then resize every referenced image (cached by content).
   const rebuild = async () => {
-    const next = buildContent({ contentDir, rootDir, appExists });
+    const next = buildContent({
+      contentDir,
+      rootDir,
+      appExists,
+      // The end-to-end tests use a fuller desktop (tests/fixtures/fs.yaml) that still
+      // lists the unlisted portfolio content (D-039), so Files and case studies stay tested.
+      fsPath: process.env.MDOS_TEST_DESKTOP
+        ? path.join(rootDir, 'tests', 'fixtures', 'fs.yaml')
+        : undefined,
+    });
     const nextMusic = await buildMusic({
       contentDir,
       rootDir,

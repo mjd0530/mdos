@@ -35,6 +35,19 @@ test.describe('mouse', () => {
     await expect(page.getByRole('menu', { name: 'File' })).toHaveCount(0);
   });
 
+  test('the MDOS menu opens the Read Me (content/fs.yaml menu:)', async ({
+    page,
+  }) => {
+    await title(page, 'MDOS').click();
+    await page
+      .getByRole('menu', { name: 'MDOS' })
+      .getByRole('menuitem', { name: 'Read Me' })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Read Me' })).toContainText(
+      'Getting around',
+    );
+  });
+
   test('disabled items do nothing', async ({ page }) => {
     await title(page, 'File').click();
     const item = page.getByRole('menuitem', { name: 'Close Window' });

@@ -15,7 +15,7 @@ import { DesktopIcons } from './DesktopIcons';
 import { emptyTrash, moveToTrash, useEmptyTrashAlert } from './trash';
 import { MenuBar } from './menubar/MenuBar';
 import { NowPlaying } from './NowPlaying';
-import { desktop, findNode } from '../vfs';
+import { desktop, findNode, menuItems } from '../vfs';
 import { openNode } from './open';
 import { clearSaved, takeFirstVisit } from './persist';
 import { currentMode, useDeviceMode } from './device';
@@ -45,11 +45,11 @@ export function OS() {
     useWindows.getState().setOpenZoomed(device !== 'desktop');
   }, [device]);
 
-  // First visit: open the desktop items content/fs.yaml marks (About Mike). Phones skip
+  // First visit: open the desktop and menu items content/fs.yaml marks (Read Me). Phones skip
   // it: their launcher is the front door and a window would cover it.
   useEffect(() => {
     if (currentMode() === 'phone' || !takeFirstVisit()) return;
-    for (const node of desktop.children) {
+    for (const node of [...desktop.children, ...menuItems]) {
       if (node.opensOnFirstVisit) openNode(node);
     }
   }, []);
@@ -69,6 +69,7 @@ export function OS() {
           shortcuts: () => setAlert('shortcuts'),
           restart: () => setAlert('restart'),
           launch: (appId) => launch(appId),
+          openNode,
           closeWindow: () => {
             if (activeId) useWindows.getState().close(activeId);
           },
@@ -93,6 +94,7 @@ export function OS() {
           windowCount,
           canTrash,
           markMenuApps: MARK_MENU_APPS,
+          markMenuItems: menuItems,
         },
       ),
     [activeId, windowCount, canTrash],
@@ -154,7 +156,7 @@ export function OS() {
         onClose={() => setAlert(null)}
       >
         <p>Version {__APP_VERSION__}</p>
-        <p>A portfolio by Mike DeMar, as a desktop computer you can explore.</p>
+        <p>Mike DeMar's playground, as a desktop computer you can explore.</p>
         <p>
           Inspired by the Macintosh System 7 interface; not affiliated with
           Apple. Type: Pixel Operator by Jayvee Enaguas (CC0).

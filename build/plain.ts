@@ -114,7 +114,7 @@ ${study.awards ? `<dt>Award</dt><dd>${escapeHtml(study.awards)}</dd>` : ''}
   return page(
     options,
     `${doc.title} · Mike DeMar`,
-    study?.summary ?? `${doc.title}, from Mike DeMar's portfolio.`,
+    study?.summary ?? `${doc.title}, from Mike DeMar's playground.`,
     `<nav><a href="${options.base}plain/">← All pages</a> · <a href="${options.base}">Open MDOS</a></nav>
 <main>
 <h1>${escapeHtml(doc.title)}</h1>
@@ -194,16 +194,29 @@ ${albums}
   );
 }
 
-function indexPage(tree: FolderNode, options: PlainOptions) {
+/** A menu item that is also a desktop icon is listed once, as the icon. */
+const onDesktop = (tree: FolderNode, node: VNode) =>
+  tree.children.some(
+    (child) =>
+      (child.kind === 'doc' &&
+        node.kind === 'doc' &&
+        child.docId === node.docId) ||
+      (child.kind === 'link' &&
+        node.kind === 'link' &&
+        child.href === node.href),
+  );
+
+function indexPage(tree: FolderNode, menu: VNode[], options: PlainOptions) {
   return page(
     options,
     'Mike DeMar · plain version of MDOS',
-    "Mike DeMar's portfolio as plain pages: case studies, about, sketchbook and contact.",
+    "Mike DeMar's playground as plain pages: a welcome and music.",
     `<main>
 <h1>Mike DeMar</h1>
-<p>This is the plain version of <a href="${options.base}">MDOS</a>, my portfolio built as a
-little desktop computer. Everything in it is listed here as ordinary pages.</p>
-${listing(tree.children, options)}
+<p>This is the plain version of <a href="${options.base}">MDOS</a>, my playground built as a
+little desktop computer. Everything in it is listed here as ordinary pages. My portfolio is at
+<a href="https://mikedemar.com/">mikedemar.com</a>.</p>
+${listing([...menu.filter((node) => !onDesktop(tree, node)), ...tree.children], options)}
 ${options.music.length > 0 ? `<p><a href="${options.base}plain/music/">Music</a>: the albums in the music player, with lyrics.</p>` : ''}
 </main>`,
   );
@@ -215,7 +228,7 @@ export function plainPages(
   options: PlainOptions,
 ): Map<string, string> {
   const pages = new Map<string, string>();
-  pages.set('plain/index.html', indexPage(result.tree, options));
+  pages.set('plain/index.html', indexPage(result.tree, result.menu, options));
   if (options.music.length > 0) {
     pages.set('plain/music/index.html', musicPage(options));
   }

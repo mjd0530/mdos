@@ -1,34 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { desktop, findNode, loadDoc, pathTo } from './index';
+import { desktop, findNode, loadDoc, menuItems, pathTo } from './index';
 
 // These run against the real content/ folder through the Vite plugin.
 
 describe('the real content', () => {
-  it('has a Read Me on the desktop and a Portfolio folder', () => {
+  it('has the Read Me in the MDOS menu, and no portfolio on the desktop (D-039)', () => {
+    expect(menuItems.map((node) => node.name)).toEqual(['Read Me']);
     const names = desktop.children.map((node) => node.name);
-    expect(names).toContain('Read Me');
-    expect(names).toContain('Portfolio');
+    for (const hidden of [
+      'Read Me',
+      'About Mike',
+      'Portfolio',
+      'Sketchbook',
+      'Resume',
+      'Contact',
+    ]) {
+      expect(names).not.toContain(hidden);
+    }
   });
 
   it('finds nodes and their path from the desktop', () => {
-    const magicMove = findNode('portfolio/tap-to-launch');
-    expect(magicMove).toMatchObject({
-      kind: 'doc',
-      docId: 'portfolio/magic-move',
+    expect(findNode('desktop/app-weather')).toMatchObject({
+      kind: 'app',
+      appId: 'weather',
     });
-    expect(pathTo('portfolio/tap-to-launch').map((n) => n.id)).toEqual([
+    expect(pathTo('desktop/app-weather').map((n) => n.id)).toEqual([
       'desktop',
-      'portfolio',
-      'portfolio/tap-to-launch',
+      'desktop/app-weather',
     ]);
   });
 
-  it('loads a document lazily, with real image URLs in place of tokens', async () => {
-    const doc = await loadDoc('portfolio/magic-move');
-    expect(doc.title).toBe('Tap to Launch');
-    expect(doc.caseStudy?.role).toBe('Lead UX Designer');
-    expect(doc.html).not.toContain('__MIKEOS_IMAGE_');
-    expect(doc.html).toMatch(/src="[^"]*tap-and-share[^"]*\.webp"/);
+  it('loads a document lazily', async () => {
+    const doc = await loadDoc('readme');
+    expect(doc.title).toBe('Read Me');
+    expect(doc.html).toContain('playground');
   });
 
   it('rejects unknown documents', async () => {

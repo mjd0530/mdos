@@ -1,3 +1,4 @@
+import type { VNode } from '../vfs';
 import type { MenuDef, MenuEntry } from './menubar/types';
 
 export interface SystemActions {
@@ -5,6 +6,7 @@ export interface SystemActions {
   shortcuts: () => void;
   restart: () => void;
   launch: (appId: string) => void;
+  openNode: (node: VNode) => void;
   closeWindow: () => void;
   nextWindow: () => void;
   cleanUp: () => void;
@@ -23,6 +25,8 @@ export interface SystemState {
   canTrash: boolean;
   /** Apps listed in the M menu, like System 7's Apple menu items. */
   markMenuApps: { id: string; name: string }[];
+  /** Docs and links from content/fs.yaml `menu:`, listed under About MDOS. */
+  markMenuItems: VNode[];
 }
 
 /**
@@ -45,6 +49,12 @@ export function systemMenus(
           label: 'About MDOS…',
           onSelect: actions.about,
         },
+        ...state.markMenuItems.map((node): MenuEntry => ({
+          kind: 'command',
+          id: `item-${node.id}`,
+          label: node.name,
+          onSelect: () => actions.openNode(node),
+        })),
         { kind: 'separator', id: 'sep1' },
         ...state.markMenuApps.map((app): MenuEntry => ({
           kind: 'command',

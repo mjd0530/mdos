@@ -141,6 +141,7 @@ describe('plain music page', () => {
     const pages = plainPages(
       {
         tree: { kind: 'folder', id: 'desktop', name: 'Desktop', children: [] },
+        menu: [],
         docs: new Map(),
         files: [],
         assets: [],

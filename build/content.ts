@@ -147,17 +147,33 @@ function parseEntries(raw: unknown, where: string, file: string): FsEntry[] {
         children: parseEntries(folder.children, `${at}.children`, file),
       };
     }
-    if (where !== 'desktop' && 'opensOnFirstVisit' in parsed.data) {
+    if (where === 'menu' && kind !== 'doc' && kind !== 'link') {
       throw new ContentError(
         file,
-        `${at} (${kind}): opensOnFirstVisit only works on desktop items`,
+        `${at} (${kind}): the MDOS menu holds only docs and links`,
+      );
+    }
+    if (
+      where !== 'desktop' &&
+      where !== 'menu' &&
+      'opensOnFirstVisit' in parsed.data
+    ) {
+      throw new ContentError(
+        file,
+        `${at} (${kind}): opensOnFirstVisit only works on desktop and menu items`,
       );
     }
     return parsed.data as FsEntry;
   });
 }
 
-const fsFile = z.object({ desktop: z.array(z.unknown()) }).strict();
+const fsFile = z
+  .object({
+    desktop: z.array(z.unknown()),
+    /** Docs and links listed in the MDOS menu instead of on the desktop (D-039). */
+    menu: z.array(z.unknown()).optional(),
+  })
+  .strict();
 
 const frontMatter = z
   .object({
@@ -326,6 +342,8 @@ export function renderDoc(
 
 export interface ContentResult {
   tree: FolderNode;
+  /** Items in the MDOS menu, under About MDOS (ids start "menu/"). */
+  menu: VNode[];
   docs: Map<string, RenderedDoc>;
   /** Every file read: the dev server watches these. */
   files: string[];
@@ -338,14 +356,16 @@ interface BuildOptions {
   /** Project root: image paths are emitted relative to it. */
   rootDir: string;
   appExists: (appId: string) => boolean;
+  /** The desktop listing; content/fs.yaml unless the e2e build swaps in its fixture. */
+  fsPath?: string;
 }
 
 export function buildContent({
   contentDir,
   rootDir,
   appExists,
+  fsPath = path.join(contentDir, 'fs.yaml'),
 }: BuildOptions): ContentResult {
-  const fsPath = path.join(contentDir, 'fs.yaml');
   if (!existsSync(fsPath)) throw new ContentError(fsPath, 'file is missing');
 
   let raw: unknown;
@@ -357,6 +377,7 @@ export function buildContent({
   const parsed = fsFile.safeParse(raw);
   if (!parsed.success) throw new ContentError(fsPath, describe(parsed.error));
   const entries = parseEntries(parsed.data.desktop, 'desktop', fsPath);
+  const menuEntries = parseEntries(parsed.data.menu ?? [], 'menu', fsPath);
 
   const docs = new Map<string, RenderedDoc>();
   const files = [fsPath];
@@ -532,7 +553,9 @@ export function buildContent({
     name: 'Desktop',
     children: walk(entries, ''),
   };
-  return { tree, docs, files, assets };
+  // Prefixed so a menu item never shares an id with a desktop icon.
+  const menu = walk(menuEntries, 'menu');
+  return { tree, menu, docs, files, assets };
 }
 
 // ---------- Module code ----------
@@ -600,7 +623,7 @@ export function vfsModuleCode(
         `  ${JSON.stringify(docId)}: () => import(${JSON.stringify(`virtual:doc/${docId}`)}),`,
     )
     .join('\n');
-  return `${imports}\nexport const tree = ${tree};\nexport const docLoaders = {\n${loaders}\n};\n`;
+  return `${imports}\nexport const tree = ${tree};\nexport const menu = ${JSON.stringify(result.menu)};\nexport const docLoaders = {\n${loaders}\n};\n`;
 }
 
 /** `virtual:doc/<id>`: one document, importing its (resized) images so Vite hashes them. */
