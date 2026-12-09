@@ -1,4 +1,4 @@
-import { docLoaders, tree } from 'virtual:vfs';
+import { docLoaders, menu, tree } from 'virtual:vfs';
 import type { Doc, FolderNode, VNode } from './types';
 
 export type { AppNode, Doc, FolderNode, ImageNode, VNode } from './types';
@@ -6,6 +6,9 @@ export { DEFAULT_ICONS } from './types';
 
 /** The desktop folder: the root of everything in content/fs.yaml. */
 export const desktop: FolderNode = tree;
+
+/** Docs and links in the MDOS menu, under About MDOS (content/fs.yaml `menu:`). */
+export const menuItems: VNode[] = menu;
 
 const byId = new Map<string, VNode>();
 const parentOf = new Map<string, string>();

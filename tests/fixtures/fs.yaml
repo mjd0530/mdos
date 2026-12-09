@@ -1,0 +1,49 @@
+# The desktop for the end-to-end build only (MDOS_TEST_DESKTOP, playwright.config.ts).
+# It is the old portfolio desktop: the real one (content/fs.yaml) no longer lists the
+# portfolio, sketchbook, résumé or contact (D-039), but Files, case studies and links
+# still need testing. Paths resolve against content/, like the real file.
+
+# A Read Me in the MDOS menu too, as on the real desktop (ids differ: menu/read-me).
+menu:
+  - doc: readme
+    name: Read Me
+
+desktop:
+  - doc: readme
+    name: Read Me
+
+  - doc: about/biography
+    name: About Mike
+    opensOnFirstVisit: true
+
+  - doc: resume
+    name: Resume
+
+  - folder: Portfolio
+    children:
+      - doc: portfolio/magic-move
+      # portfolio/vantage and portfolio/hello-design-system are hidden until Mike
+      # writes them (D-038): add them back here.
+
+  - link: https://mikedemar.com/
+    name: Website
+    icon: mdLogo
+
+  - gallery: sketchbook
+    name: Sketchbook
+
+  - app: weather
+    name: Weather
+
+  # TODO(mike): the player's name.
+  - app: player
+    name: Music
+
+  - folder: Contact
+    children:
+      - link: mailto:mjd0530@gmail.com
+        name: Email
+      - link: https://www.linkedin.com/in/mikedemar/
+        name: LinkedIn
+      - link: https://dribbble.com/mikedemar
+        name: Dribbble

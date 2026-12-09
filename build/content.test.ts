@@ -140,6 +140,34 @@ caseStudy:
   });
 });
 
+describe('buildContent: the MDOS menu', () => {
+  it('builds menu docs with their own ids and keeps them off the desktop', () => {
+    write(
+      'fs.yaml',
+      'menu:\n  - doc: readme\n    name: Read Me\n    opensOnFirstVisit: true\n' +
+        'desktop:\n  - doc: readme\n    name: Read Me\n',
+    );
+    write('readme.md', doc('Read Me'));
+    const result = build();
+    expect(result.menu).toEqual([
+      {
+        kind: 'doc',
+        id: 'menu/read-me',
+        name: 'Read Me',
+        docId: 'readme',
+        opensOnFirstVisit: true,
+      },
+    ]);
+    expect(result.tree.children.map((n) => n.id)).toEqual(['read-me']);
+    expect(vfsModuleCode(result)).toContain('export const menu = [');
+  });
+
+  it('holds only docs and links', () => {
+    write('fs.yaml', 'menu:\n  - app: hello\n    name: Hello\ndesktop: []\n');
+    expect(build).toThrow(/the MDOS menu holds only docs and links/);
+  });
+});
+
 describe('buildContent: broken content fails with a clear message', () => {
   const fsWith = (entries: string) => write('fs.yaml', `desktop:\n${entries}`);
 

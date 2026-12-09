@@ -39,7 +39,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `MDOS_TEST_MUSIC=1 npm run build && npx vite preview --port ${PORT} --strictPort`,
+    command: `MDOS_TEST_MUSIC=1 MDOS_TEST_DESKTOP=1 npm run build && npx vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

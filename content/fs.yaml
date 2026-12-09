@@ -9,32 +9,20 @@
 #                                     content/<folder-name>/manifest.yaml)
 #   - image: path/to/picture.jpg     (name: and alt: required; opens in Viewer)
 # Any entry can set icon: <name from src/assets/icons/icons.ts>.
-# A doc or image on the desktop can set opensOnFirstVisit: true to open by itself the
-# first time someone visits (desktops and tablets; phones start at the launcher).
+# A doc or image on the desktop, or a doc in the menu, can set opensOnFirstVisit: true
+# to open by itself the first time someone visits (desktops and tablets; phones start
+# at the launcher).
 
-desktop:
+# The MDOS menu (top-left), under About MDOS: docs and links only (D-039).
+menu:
   - doc: readme
     name: Read Me
-
-  - doc: about/biography
-    name: About Mike
     opensOnFirstVisit: true
 
-  - doc: resume
-    name: Resume
-
-  - folder: Portfolio
-    children:
-      - doc: portfolio/magic-move
-      # portfolio/vantage and portfolio/hello-design-system are hidden until Mike
-      # writes them (D-038): add them back here.
-
+desktop:
   - link: https://mikedemar.com/
     name: Website
     icon: mdLogo
-
-  - gallery: sketchbook
-    name: Sketchbook
 
   - app: weather
     name: Weather
@@ -43,11 +31,27 @@ desktop:
   - app: player
     name: Music
 
-  - folder: Contact
-    children:
-      - link: mailto:mjd0530@gmail.com
-        name: Email
-      - link: https://www.linkedin.com/in/mikedemar/
-        name: LinkedIn
-      - link: https://dribbble.com/mikedemar
-        name: Dribbble
+# MDOS is a playground now, not the portfolio (D-039). These stay in the repo, unlisted,
+# so any of them can come back by moving its entry above:
+#
+#   - doc: about/biography
+#     name: About Mike
+#
+#   - doc: resume
+#     name: Resume
+#
+#   - folder: Portfolio
+#     children:
+#       - doc: portfolio/magic-move
+#
+#   - gallery: sketchbook
+#     name: Sketchbook
+#
+#   - folder: Contact
+#     children:
+#       - link: mailto:mjd0530@gmail.com
+#         name: Email
+#       - link: https://www.linkedin.com/in/mikedemar/
+#         name: LinkedIn
+#       - link: https://dribbble.com/mikedemar
+#         name: Dribbble

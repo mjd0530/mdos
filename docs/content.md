@@ -100,7 +100,7 @@ The music player (D-034) reads `content/music/`. Audio is stored with **Git LFS*
      - first-album
    ```
 
-Song lengths are read from the files. The build stops if a file is missing, a cover has no `coverAlt`, or audio isn't `.m4a`/`.mp3`. The end-to-end tests add their own short **Test Tones** album from `tests/fixtures/music/` (only when `MDOS_TEST_MUSIC` is set), so it never appears on the site.
+Song lengths are read from the files. The build stops if a file is missing, a cover has no `coverAlt`, or audio isn't `.m4a`/`.mp3`. The end-to-end tests add their own short **Test Tones** album from `tests/fixtures/music/` (only when `MDOS_TEST_MUSIC` is set), so it never appears on the site. They also swap in a fuller desktop, `tests/fixtures/fs.yaml` (only when `MDOS_TEST_DESKTOP` is set), that still lists the portfolio folders MDOS no longer shows (D-039). When you add or remove something on the real desktop, decide whether the fixture needs it too.
 
 ## fs.yaml entries
 
@@ -115,7 +115,11 @@ Song lengths are read from the files. The build stops if a file is missing, a co
 
 Any entry can take `icon:` with a name from `src/assets/icons/icons.ts`: a pixel drawing, or `mdLogo` (Mike's logo, a picture rather than a drawing). Web links get a small arrow badge in the corner to show they open a new tab. Order in the file is the order on screen.
 
-A `doc:` or `image:` on the desktop (not inside a folder) can add `opensOnFirstVisit: true` to open by itself the first time someone visits, on desktops and tablets. Phones start at the launcher instead. Reset Desktop counts as a fresh visit. About Mike uses this.
+A `doc:` or `image:` on the desktop (not inside a folder) can add `opensOnFirstVisit: true` to open by itself the first time someone visits, on desktops and tablets. Phones start at the launcher instead. Reset Desktop counts as a fresh visit. The Read Me uses this.
+
+### The MDOS menu
+
+A top-level `menu:` list, beside `desktop:`, puts docs and links in the MDOS menu (top left), under About MDOS, instead of on the desktop (D-039). Only `doc:` and `link:` entries are allowed there, and a menu doc can use `opensOnFirstVisit: true` too. The Read Me lives here. Menu items are listed in the plain view as well.
 
 ## Writing rules (the build checks these)
 
