@@ -58,14 +58,23 @@ export function onClearSaved(listener: () => void): () => void {
   return () => clearListeners.delete(listener);
 }
 
-/** Forget everything MDOS has saved in this browser. */
+const keptOnReset = new Set<string>();
+
+/** Leave this key alone when Reset Desktop forgets everything (the desktop pet, D-040). */
+export function keepOnReset(key: string) {
+  keptOnReset.add(key);
+}
+
+/** Forget everything MDOS has saved in this browser, except keys kept with keepOnReset. */
 export function clearSaved() {
   for (const listener of clearListeners) listener();
   try {
     const keys: string[] = [];
     for (let i = 0; i < window.localStorage.length; i++) {
       const key = window.localStorage.key(i);
-      if (key?.startsWith(STORAGE_PREFIX)) keys.push(key);
+      if (key?.startsWith(STORAGE_PREFIX) && !keptOnReset.has(key)) {
+        keys.push(key);
+      }
     }
     for (const key of keys) window.localStorage.removeItem(key);
   } catch {

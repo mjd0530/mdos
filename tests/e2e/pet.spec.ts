@@ -1,0 +1,386 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { isPhone } from './device.ts';
+
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+const desktopIcons = (page: Page) =>
+  page.getByRole('listbox', { name: 'Desktop' });
+const icon = (page: Page, name: string) =>
+  desktopIcons(page).getByRole('option', { name, exact: true });
+
+/** The pet's saved name (it's picked at random when it hatches). */
+const petName = (page: Page) =>
+  page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem('mikeos:pet') ?? '{}').state?.pet
+        ?.name as string | undefined,
+  );
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Save a pet as if hatched earlier, last seen `awayMs` ago. */
+async function seedPet(
+  page: Page,
+  awayMs: number,
+  meters = 80,
+  extra: Record<string, unknown> = {},
+) {
+  await page.addInitScript(
+    ({ awayMs, meters, extra }) => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      const seen = Date.now() - awayMs;
+      localStorage.setItem(
+        'mikeos:pet',
+        JSON.stringify({
+          state: {
+            pet: {
+              species: 'dino',
+              name: 'Pebble',
+              egg: 4,
+              born: seen - 2 * 86_400_000,
+              updated: seen,
+              hunger: meters,
+              happiness: meters,
+              energy: meters,
+              health: 100,
+              napping: false,
+              ...extra,
+            },
+            litter: Array.from(
+              { length: Number(extra.poops ?? 0) },
+              (_, i) => ({ x: 0.2 + i * 0.2, y: 0.5 }),
+            ),
+            eggAt: null,
+            sound: true,
+            departed: null,
+          },
+          version: 1,
+        }),
+      );
+    },
+    { awayMs, meters, extra },
+  );
+}
+
+/** The pet on the desktop (a button named for it and its mood). */
+const petOnDesktop = (page: Page, name: string | RegExp = /./) =>
+  page.getByRole('button', {
+    name: typeof name === 'string' ? new RegExp(`^${name} the `) : name,
+  });
+
+/** What the pet's description says about its meters. */
+const meters = async (page: Page, name: string) => {
+  const id = await petOnDesktop(page, name).getAttribute('aria-describedby');
+  return page.locator(`[id="${id}"]`);
+};
+
+/** Choose from the pet's menu (opened from the keyboard, or a tap on phones). */
+async function choose(page: Page, name: string, item: string, phone = false) {
+  const pet = petOnDesktop(page, name);
+  if (phone) {
+    await pet.tap();
+  } else {
+    await pet.focus();
+    await page.keyboard.press('Enter');
+  }
+  await page
+    .getByRole('menu', { name })
+    .getByRole('menuitem', { name: item })
+    .click();
+}
+
+async function hatch(page: Page, phone: boolean) {
+  const egg = icon(page, 'Egg');
+  await expect(egg).toBeVisible();
+  if (phone) {
+    await egg.tap();
+  } else {
+    await egg.focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect.poll(() => petName(page)).toBeTruthy();
+  const name = (await petName(page))!;
+  const pet = petOnDesktop(page, name);
+  await expect(pet).toBeVisible();
+  return { name, pet };
+}
+
+test.beforeEach(async ({ page }) => {
+  // The pet stands still and hatching and goodbyes skip their animations.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+});
+
+test('an egg hatches into a pet on the desktop that you can feed and play with', async ({
+  page,
+}, testInfo) => {
+  const phone = isPhone(testInfo);
+  await page.goto('./');
+  const { name, pet } = await hatch(page, phone);
+  await expect(icon(page, 'Egg')).toHaveCount(0);
+  // It lives on the desktop, not in a window.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  if (!phone) await expect(pet).toBeFocused();
+  await expect(await meters(page, name)).toContainText(
+    'Hunger 100 of 100, well fed. Happiness 100 of 100',
+  );
+  expect(
+    (await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations,
+  ).toEqual([]);
+
+  // Its menu has the care actions; axe checks it open too.
+  if (phone) await pet.tap();
+  else await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name });
+  await expect(menu.getByRole('menuitem', { name: 'Feed' })).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations,
+  ).toEqual([]);
+  // Full up: it says so rather than doing nothing silently.
+  await menu.getByRole('menuitem', { name: 'Feed' }).click();
+  await expect(page.getByText(`${name} is full.`)).toBeAttached();
+  if (!phone) await expect(pet).toBeFocused();
+
+  await choose(page, name, 'Play', phone);
+  await expect(page.getByText(`${name} chases the ball.`)).toBeAttached();
+  await expect(await meters(page, name)).toContainText(
+    'Energy 85 of 100, full of beans',
+  );
+});
+
+test('meters keep draining while the tab is closed', async ({ page }) => {
+  await seedPet(page, 10 * 60 * 60 * 1000, 100);
+  await page.goto('./');
+  // 10 hours at 4 an hour.
+  await expect(await meters(page, 'Pebble')).toContainText('Hunger 60 of 100');
+});
+
+test('the pet and its Sound choice are still there after a reload and Reset Desktop', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(testInfo), 'desktop menus');
+  await page.goto('./');
+  const { name } = await hatch(page, false);
+  await choose(page, name, 'Turn Sound Off');
+
+  await page.getByRole('menuitem', { name: 'Special' }).click();
+  await page.getByRole('menuitem', { name: 'Reset Desktop…' }).click();
+  await page
+    .getByRole('dialog', { name: 'Reset the desktop?' })
+    .getByRole('button', { name: 'Reset' })
+    .click();
+  await page.reload();
+  await expect(petOnDesktop(page, name)).toBeAttached();
+  await expect(icon(page, 'Egg')).toHaveCount(0);
+  // Reset forgets the visit, so the Read Me opens on top: close it first.
+  await page.keyboard.press('Escape');
+  await petOnDesktop(page, name).focus();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('menuitem', { name: 'Turn Sound On' }),
+  ).toBeVisible();
+});
+
+test('Say goodbye asks first, with Cancel as the default', async ({ page }) => {
+  await seedPet(page, 0);
+  await page.goto('./');
+  const pet = petOnDesktop(page, 'Pebble');
+  await pet.focus();
+  await page.keyboard.press('Shift+F10');
+  await page
+    .getByRole('menu', { name: 'Pebble' })
+    .getByRole('menuitem', { name: 'Say goodbye…' })
+    .click();
+
+  const ask = page.getByRole('dialog', { name: 'Say goodbye to Pebble?' });
+  await expect(ask).toBeVisible();
+  await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  expect(
+    (await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations,
+  ).toEqual([]);
+  await page.keyboard.press('Enter');
+  await expect(ask).toBeHidden();
+  await expect(pet).toBeAttached();
+
+  await choose(page, 'Pebble', 'Say goodbye…');
+  await ask.getByRole('button', { name: 'Goodbye' }).click();
+  await expect(pet).toHaveCount(0);
+  await expect(
+    page.getByText('Pebble floated off. Bye, Pebble!'),
+  ).toBeAttached();
+  // The next egg turns up a little later, or straight away on the next visit.
+  await expect(icon(page, 'Egg')).toHaveCount(0);
+  await page.reload();
+  await expect(icon(page, 'Egg')).toBeVisible();
+});
+
+test('dragging the pet onto the Trash asks to say goodbye', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(testInfo), 'phones have no free desktop to drag on');
+  await seedPet(page, 0);
+  await page.goto('./');
+  const pet = petOnDesktop(page, 'Pebble');
+  const trash = icon(page, 'Trash');
+  await expect(pet).toBeVisible();
+  await expect(trash).toBeVisible();
+  const from = await pet.boundingBox();
+  const to = await trash.boundingBox();
+  if (!from || !to) throw new Error('not on screen');
+  const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  const end = { x: to.x + to.width / 2, y: to.y + 16 };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) {
+    await page.mouse.move(
+      start.x + ((end.x - start.x) * i) / 8,
+      start.y + ((end.y - start.y) * i) / 8,
+    );
+  }
+  await page.mouse.up();
+  const ask = page.getByRole('dialog', { name: 'Say goodbye to Pebble?' });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(pet).toBeVisible();
+});
+
+test('after days alone it runs off gently, leaves a note, and a new egg appears', async ({
+  page,
+}) => {
+  await seedPet(page, 6 * DAY);
+  await page.goto('./');
+  const note = page.getByRole('dialog', {
+    name: 'Pebble went off to explore',
+  });
+  await expect(note.getByText(/It left you a note/)).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations,
+  ).toEqual([]);
+  await note.getByRole('button', { name: 'OK' }).click();
+  await expect(note).toBeHidden();
+  await expect(icon(page, 'Egg')).toBeVisible();
+  await expect(petOnDesktop(page, 'Pebble')).toHaveCount(0);
+});
+
+test('the pet can be renamed from its menu', async ({ page }, testInfo) => {
+  await seedPet(page, 0);
+  await page.goto('./');
+  await choose(page, 'Pebble', 'Rename…', isPhone(testInfo));
+  const form = page.getByRole('dialog', { name: 'Rename Pebble' });
+  const field = form.getByRole('textbox', { name: 'Name' });
+  await expect(field).toBeFocused();
+  await field.fill('Rex Jr');
+  await page.keyboard.press('Enter');
+  await expect(form).toHaveCount(0);
+  await expect(petOnDesktop(page, 'Rex Jr')).toBeAttached();
+});
+
+test('poops go in the Trash: by Delete, by dragging, or with Clean Up', async ({
+  page,
+}, testInfo) => {
+  const phone = isPhone(testInfo);
+  await seedPet(page, 0, 80, { poops: 3, hygiene: 40, digest: 3 });
+  await page.goto('./');
+  const poops = page.getByRole('button', { name: 'Poop' });
+  await expect(poops).toHaveCount(3);
+  expect(
+    (await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations,
+  ).toEqual([]);
+
+  // Keyboard (or a tap on phones).
+  if (phone) await poops.first().tap();
+  else {
+    await poops.first().focus();
+    await page.keyboard.press('Delete');
+  }
+  await expect(poops).toHaveCount(2);
+  await expect(page.getByText('In the Trash. 2 more to go.')).toBeAttached();
+
+  if (!phone) {
+    const from = await poops.first().boundingBox();
+    const to = await icon(page, 'Trash').boundingBox();
+    if (!from || !to) throw new Error('not on screen');
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) {
+      await page.mouse.move(
+        from.x + ((to.x + to.width / 2 - from.x) * i) / 8,
+        from.y + ((to.y + 16 - from.y) * i) / 8,
+      );
+    }
+    await page.mouse.up();
+    await expect(poops).toHaveCount(1);
+  }
+
+  await choose(page, 'Pebble', 'Clean Up', phone);
+  await expect(poops).toHaveCount(0);
+  await expect(page.getByText('All clean! Pebble feels fresh.')).toBeAttached();
+});
+
+test('meters show on hover and at the top of its menu', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(testInfo), 'no hover on phones');
+  await seedPet(page, 0);
+  await page.goto('./');
+  const pet = petOnDesktop(page, 'Pebble');
+  await expect(pet).toBeVisible();
+  await expect(page.getByText('Hygiene', { exact: true })).toHaveCount(0);
+  await pet.hover();
+  await expect(page.getByText('Hygiene', { exact: true })).toBeVisible();
+  await page.mouse.move(2, 400);
+  await expect(page.getByText('Hygiene', { exact: true })).toHaveCount(0);
+
+  await pet.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Pebble' });
+  await expect(menu.getByText('Hunger', { exact: true })).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations,
+  ).toEqual([]);
+});
+
+test('a snack turns up and the pet eats it', async ({ page }, testInfo) => {
+  await page.clock.install();
+  await seedPet(page, 0, 50);
+  await page.goto('./');
+  await expect(petOnDesktop(page, 'Pebble')).toBeVisible();
+  await page.clock.runFor(35_000);
+  const treat = page.getByRole('button', { name: /^(Snack|Ball)$/ });
+  await expect(treat).toHaveCount(1);
+  if (isPhone(testInfo)) await treat.tap();
+  else {
+    await treat.focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(treat).toHaveCount(0);
+  await expect(
+    page.getByText(/Pebble (munches the snack|chases the ball)/),
+  ).toBeAttached();
+});
+
+test('feeding it a desktop icon puts the icon in the Trash', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(testInfo), 'desktop context menus');
+  await seedPet(page, 0, 50);
+  await page.goto('./');
+  const weather = icon(page, 'Weather');
+  await weather.focus();
+  await page.keyboard.press('Shift+F10');
+  await page.getByRole('menuitem', { name: 'Feed to Pebble' }).click();
+  await expect(weather).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "Pebble ate Weather. It's in the Trash: Put Away brings it back.",
+    ),
+  ).toBeAttached();
+
+  // The Trash and the egg are never on the menu.
+  await icon(page, 'Trash').focus();
+  await page.keyboard.press('Shift+F10');
+  await expect(
+    page.getByRole('menuitem', { name: 'Feed to Pebble' }),
+  ).toHaveCount(0);
+});

@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import chrome from './chrome.module.css';
 import styles from './ContextMenu.module.css';
@@ -7,6 +7,8 @@ export interface ContextMenuItem {
   id: string;
   label: string;
   disabled?: boolean;
+  /** A small picture before the label (decorative: the label names the item). */
+  icon?: ReactNode;
   onSelect: () => void;
 }
 
@@ -16,17 +18,28 @@ interface ContextMenuProps {
   y: number;
   label: string;
   items: ContextMenuItem[];
+  /** Something to look at above the items (decorative: not read out or focusable). */
+  header?: ReactNode;
   onClose: () => void;
 }
 
 /** A small pop-up menu: arrows move, Enter chooses, Esc or clicking elsewhere closes.
  *  Focus goes into the menu and back to where it was when it closes. */
-export function ContextMenu({ x, y, label, items, onClose }: ContextMenuProps) {
+export function ContextMenu({
+  x,
+  y,
+  label,
+  items,
+  header,
+  onClose,
+}: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const enabled = items.flatMap((item, i) => (item.disabled ? [] : [i]));
   const [active, setActive] = useState<number | undefined>(enabled[0]);
   const [position, setPosition] = useState({ left: x, top: y });
+  /** When some items have a picture, every label lines up after the same gap. */
+  const withIcons = items.some((item) => item.icon);
 
   // Keep the menu on screen.
   useLayoutEffect(() => {
@@ -95,6 +108,11 @@ export function ContextMenu({ x, y, label, items, onClose }: ContextMenuProps) {
       onKeyDown={onKeyDown}
       onContextMenu={(event) => event.preventDefault()}
     >
+      {header && (
+        <div className={styles.header} role="presentation" aria-hidden="true">
+          {header}
+        </div>
+      )}
       {items.map((item, index) => (
         <div
           key={item.id}
@@ -111,7 +129,16 @@ export function ContextMenu({ x, y, label, items, onClose }: ContextMenuProps) {
           }}
           onClick={() => choose(index)}
         >
-          {item.label}
+          {withIcons ? (
+            <span className={styles.withIcon}>
+              <span className={styles.icon} aria-hidden="true">
+                {item.icon}
+              </span>
+              {item.label}
+            </span>
+          ) : (
+            item.label
+          )}
         </div>
       ))}
     </div>
