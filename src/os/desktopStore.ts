@@ -132,6 +132,12 @@ export function trashPosition(bounds: { w: number; h: number }): Point {
   return slot(0, rows - 1, bounds);
 }
 
+/** The slot just left of the Trash: where the desktop pet's egg turns up (D-040). */
+export function besideTrashPosition(bounds: { w: number; h: number }): Point {
+  const rows = perColumn(bounds);
+  return slot(1, rows - 1, bounds);
+}
+
 /** Keep a saved icon position on screen if the window is now smaller. */
 export function clampPosition(point: Point, bounds: { w: number; h: number }) {
   if (bounds.w <= 0 || bounds.h <= 0) return point;

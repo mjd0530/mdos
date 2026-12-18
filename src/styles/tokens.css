@@ -70,10 +70,22 @@
   --player-centre: var(--color-white);
   --player-centre-low: var(--color-white);
   --player-label: var(--color-black);
+
+  /* Desktop pet (D-040): meter fills. 1-bit is black on white. */
+  --pet-hunger: var(--color-black);
+  --pet-happiness: var(--color-black);
+  --pet-energy: var(--color-black);
+  --pet-health: var(--color-black);
+  --pet-hygiene: var(--color-black);
 }
 
 /* ---------- Colour display: System 7 on the Color Classic (D-031) ---------- */
 :root[data-display='color'] {
+  --pet-hunger: #ff8800;
+  --pet-happiness: #ff99cc;
+  --pet-energy: #3366cc;
+  --pet-health: #33aa33;
+  --pet-hygiene: #22aaaa;
   --player-bumper: #33373d;
   --player-face: var(--player-finish-white);
   --player-face-low: var(--player-finish-white-low);

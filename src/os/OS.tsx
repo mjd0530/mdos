@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { patternImage } from '../assets/patterns';
 import { Alert } from '../ui/Alert';
 import { APPS } from '../apps/registry';
@@ -23,9 +23,16 @@ import { useApplyDisplay } from './display';
 import { useSettings } from './settings';
 import { useDesktopPattern } from './visitPattern';
 import { systemMenus } from './menus';
+import { PET_ICON } from '../assets/pet/icons';
+import { SPECIES_LABEL } from '../assets/pet/art';
+import { NOTE, playPetSound, userActive } from '../pet/sounds';
+import { usePet } from '../pet/store';
 import styles from './OS.module.css';
 import { useWindows } from './windows/store';
 import { WindowLayer } from './windows/WindowLayer';
+
+// The pet's code loads once there's a pet (or an egg hatching) on the desktop (D-040).
+const DesktopPet = lazy(() => import('../pet/DesktopPet'));
 
 const MARK_MENU_APPS = [...APPS.values()]
   .filter((app) => app.inMarkMenu)
@@ -60,6 +67,19 @@ export function OS() {
   const canTrash =
     device !== 'phone' && !!selectedIcon && selectedIcon !== TRASH_ID;
   const emptyTrashOpen = useEmptyTrashAlert((s) => s.open);
+  const askingGoodbye = usePet((s) => s.askingGoodbye);
+  const pet = usePet((s) => s.pet);
+  const petScene = usePet((s) => s.scene);
+  const noteOpen = usePet((s) => s.noteOpen);
+  const departed = usePet((s) => s.departed);
+
+  // It ran off: a soft tune with its note (the note is shown below).
+  useEffect(() => {
+    const leaving = usePet.getState().departed;
+    if (noteOpen && leaving && userActive()) {
+      playPetSound('ranAway', leaving.species);
+    }
+  }, [noteOpen]);
 
   const menus = useMemo(
     () =>
@@ -144,6 +164,11 @@ export function OS() {
       <main className={styles.desktop} style={desktopStyle}>
         <h1 className="visually-hidden">MDOS desktop</h1>
         <DesktopIcons />
+        {(pet || petScene) && (
+          <Suspense fallback={null}>
+            <DesktopPet />
+          </Suspense>
+        )}
         <WindowLayer />
       </main>
       <Announcer />
@@ -219,6 +244,42 @@ export function OS() {
           Away.
         </p>
       </Alert>
+
+      {pet && (
+        <Alert
+          open={askingGoodbye}
+          title={`Say goodbye to ${pet.name}?`}
+          icon={PET_ICON[pet.species]}
+          buttons={[
+            { value: 'bye', label: 'Goodbye' },
+            { value: 'cancel', label: 'Cancel', isDefault: true },
+          ]}
+          onClose={(value) => {
+            if (value !== 'bye') {
+              usePet.setState({ askingGoodbye: false });
+              return;
+            }
+            usePet.getState().goodbye();
+          }}
+        >
+          <p>
+            {pet.name} the {SPECIES_LABEL[pet.species]} will wave and float off
+            to explore. A new egg will turn up on the desktop later.
+          </p>
+        </Alert>
+      )}
+
+      {departed && (
+        <Alert
+          open={noteOpen && departed.how === 'ran'}
+          title={`${departed.name} went off to explore`}
+          icon={PET_ICON[departed.species]}
+          onClose={() => usePet.setState({ noteOpen: false })}
+        >
+          <p>It left you a note: “{NOTE[departed.species]}”</p>
+          <p>A new egg is waiting on the desktop.</p>
+        </Alert>
+      )}
 
       <Alert
         open={alert === 'restart'}

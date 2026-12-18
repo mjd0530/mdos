@@ -2,6 +2,8 @@
 // for the character key ('#' black, 'o' white, '+' grey, ' ' transparent).
 // Every row must be exactly 32 characters (checked by tests).
 
+import { PET_ICONS, PET_ICONS_COLOR } from '../pet/icons.ts';
+
 export const ICONS = {
   // Folder (opens in Files)
   folder: [
@@ -668,6 +670,8 @@ export const ICONS = {
     '                                ',
     '                                ',
   ],
+  // The desktop pet's eggs and creatures, built from their 16x16 drawings (D-040).
+  ...PET_ICONS,
 } as const satisfies Record<string, readonly string[]>;
 
 export type PixelIconName = keyof typeof ICONS;
@@ -683,6 +687,7 @@ export type IconName = PixelIconName | ImageIconName;
 /** Colour versions for the Colors display (D-031): same grid and outlines, colour fills.
  *  Drafted from the 1-bit art, then edited by hand like any other drawing. */
 export const ICONS_COLOR: Record<PixelIconName, readonly string[]> = {
+  ...PET_ICONS_COLOR,
   folder: [
     '                                ',
     '                                ',

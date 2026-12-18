@@ -6,8 +6,9 @@ import { useSettings } from './settings';
 export type SoundName =
   'open' | 'close' | 'alert' | 'test' | 'trash' | 'putAway' | 'error';
 
-/** [frequency Hz, start s, duration s, waveform] per note (square unless given). */
-type Note = [number, number, number, OscillatorType?];
+/** [frequency Hz, start s, duration s, waveform, end frequency] per note (square unless
+ *  given; an end frequency slides the pitch). */
+export type Note = [number, number, number, OscillatorType?, number?];
 
 export const SOUNDS: Record<SoundName, Note[]> = {
   open: [
@@ -52,19 +53,32 @@ export const SOUNDS: Record<SoundName, Note[]> = {
 let context: AudioContext | undefined;
 
 export function playSound(name: SoundName) {
+  playNotes(SOUNDS[name]);
+}
+
+/** Play notes through the system sound settings (off, or at the Control Panel volume).
+ *  `level` scales the volume for quieter sounds. Only call it after a visitor's action:
+ *  browsers keep audio silent until the page has been used. */
+export function playNotes(notes: readonly Note[], level = 1) {
   const { sounds, volume } = useSettings.getState();
   if (!sounds || volume <= 0 || typeof AudioContext === 'undefined') return;
   try {
     context ??= new AudioContext();
     if (context.state === 'suspended') void context.resume();
     const now = context.currentTime;
-    for (const [frequency, start, duration, type] of SOUNDS[name]) {
+    for (const [frequency, start, duration, type, end] of notes) {
       const oscillator = context.createOscillator();
       const gain = context.createGain();
       oscillator.type = type ?? 'square';
-      oscillator.frequency.value = frequency;
+      oscillator.frequency.setValueAtTime(frequency, now + start);
+      if (end) {
+        oscillator.frequency.exponentialRampToValueAtTime(
+          end,
+          now + start + duration,
+        );
+      }
       // Square waves are loud: full volume maps to a modest gain.
-      gain.gain.setValueAtTime(volume * 0.12, now + start);
+      gain.gain.setValueAtTime(volume * 0.12 * level, now + start);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
       oscillator.connect(gain).connect(context.destination);
       oscillator.start(now + start);

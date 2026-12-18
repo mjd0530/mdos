@@ -27,6 +27,15 @@ const ICON_LABELS: Record<IconName, string> = {
   weatherRain: 'Rain',
   weatherSnow: 'Snow',
   weatherStorm: 'Storm',
+  egg0: 'Pet egg (cream, dots)',
+  egg1: 'Pet egg (pink, band)',
+  egg2: 'Pet egg (sky, spots)',
+  egg3: 'Pet egg (lavender, dots)',
+  egg4: 'Pet egg (mint, band)',
+  egg5: 'Pet egg (gold, spots)',
+  petAlien: 'Pet: alien',
+  petBlob: 'Pet: blob',
+  petDino: 'Pet: dinosaur',
 };
 
 const ICON_NAMES: IconName[] = [

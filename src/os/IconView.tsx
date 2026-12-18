@@ -31,6 +31,9 @@ interface IconViewProps {
   dropTargetHighlighted?: boolean;
   /** An icon was dropped onto `dropTargetId`; `origin` is where its drag started. */
   onDropOnTarget?: (id: string, origin: Point) => void;
+  /** Free layout only: an icon was dropped at `at` (viewport coordinates). Return true
+   *  if something took it (the pet ate it); it then goes back to `origin`. */
+  onDropAt?: (id: string, at: Point, origin: Point) => boolean;
   /** Delete or Backspace on a focused icon (Move to Trash). */
   onDelete?: (node: VNode) => void;
   /**
@@ -76,6 +79,7 @@ export function IconView({
   dropTargetId,
   dropTargetHighlighted = false,
   onDropOnTarget,
+  onDropAt,
   onDelete,
   onDragOut,
   className,
@@ -273,6 +277,8 @@ export function IconView({
       const inside =
         !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
       if (!inside) onDragOut?.(d.id, { x, y });
+    } else if (onDropAt?.(d.id, { x, y }, d.origin)) {
+      onMove?.(d.id, d.origin);
     } else if (isOverTarget(d.id, x, y)) {
       onDropOnTarget?.(d.id, d.origin);
     }

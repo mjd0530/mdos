@@ -1,0 +1,420 @@
+/* The desktop pet (D-040): it roams the desktop above the icons and below the windows,
+   with tiny meters over its head. */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Its own stack: the pet walks over its snacks and poops, all under the windows. */
+  isolation: isolate;
+}
+
+/* Phones: it walks a strip of ground under the launcher grid. */
+.layer[data-phone] {
+  inset: auto 0 0;
+  height: 96px;
+}
+
+.walker,
+.scene {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+}
+
+.scene {
+  width: auto;
+  pointer-events: none;
+}
+
+.walker {
+  z-index: 1;
+}
+
+.walker[data-lifted],
+.item[data-lifted] {
+  z-index: 2;
+}
+
+/* A poop, snack or ball lying on the desktop. */
+.item {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.item[data-lifted] {
+  cursor: grabbing;
+}
+
+.layer[data-phone] .item {
+  touch-action: manipulation;
+}
+
+.item svg {
+  display: block;
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Small to look at, but a 44px target on touch screens. */
+@media (pointer: coarse) {
+  .item::before {
+    content: '';
+    position: absolute;
+    inset: -12px;
+  }
+}
+
+.pet {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.layer[data-phone] .pet {
+  touch-action: manipulation;
+}
+
+.walker[data-lifted] .pet {
+  cursor: grabbing;
+}
+
+.pet:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Bigger touch target on touch screens, centred on the sprite. */
+@media (pointer: coarse) {
+  .pet::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+  }
+}
+
+.sprite,
+.sprite svg {
+  display: block;
+}
+
+/* The art faces left; walking right flips it. */
+.sprite[data-facing='right'] svg {
+  transform: scaleX(-1);
+}
+
+/* Tiny meters: an icon and a short bar each, two by two, on a white card so they never
+   sit on the desktop pattern. */
+/* Keeps the pet's place; the card grows upward from it when labels show. */
+.hud {
+  position: relative;
+  width: 48px;
+  height: 30px;
+  pointer-events: none;
+}
+
+.meters {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  display: grid;
+  gap: 2px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-black);
+  background: var(--color-white);
+  color: var(--color-black);
+  font-family: var(--font-system);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* The same list at the top of its menu. */
+.menuMeters {
+  display: grid;
+  gap: 2px;
+}
+
+.meters .meter,
+.menuMeters .meter {
+  gap: 6px;
+}
+
+.meterLabel {
+  flex: 1;
+  min-width: 80px;
+  line-height: 16px;
+}
+
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.meterIcon {
+  display: block;
+}
+
+.meter[data-low] .meterIcon {
+  animation: blink 1s steps(1) infinite;
+}
+
+.bar {
+  position: relative;
+  width: 14px;
+  height: 5px;
+  border: 1px solid var(--color-black);
+  background: var(--color-white);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--color-black);
+}
+
+[data-meter='hunger'] .fill {
+  background: var(--pet-hunger);
+}
+
+[data-meter='happiness'] .fill {
+  background: var(--pet-happiness);
+}
+
+[data-meter='energy'] .fill {
+  background: var(--pet-energy);
+}
+
+[data-meter='hygiene'] .fill {
+  background: var(--pet-hygiene);
+}
+
+[data-meter='health'] .fill {
+  background: var(--pet-health);
+}
+
+/* Moves in whole pixels so the art stays crisp. Reduced motion stops all of this
+   (base.css), and the pet stays where it is. */
+.idleAnim {
+  animation: bob 1.6s steps(1) infinite;
+}
+
+.walkAnim {
+  animation: bob 0.36s steps(1) infinite;
+}
+
+.liftedAnim {
+  animation: dangle 0.5s steps(1) infinite;
+}
+
+.feedAnim {
+  animation: munch 0.3s steps(1) 5;
+}
+
+.petAnim {
+  animation: wiggle 0.3s steps(1) 5;
+}
+
+.playAnim {
+  animation: hop 0.5s steps(4) 3;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes dangle {
+  0%,
+  100% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes munch {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@keyframes hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-24px);
+  }
+}
+
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes blink {
+  50% {
+    visibility: hidden;
+  }
+}
+
+@keyframes float-away {
+  to {
+    transform: translateY(-240px);
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  to {
+    transform: translateY(-24px);
+  }
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(-24px);
+  }
+}
+
+.floatAway {
+  animation: float-away 1.6s steps(16) forwards;
+}
+
+.prop {
+  position: absolute;
+  left: 44px;
+  bottom: 28px;
+  pointer-events: none;
+}
+
+.feedProp {
+  left: -12px;
+  bottom: 12px;
+  animation: drop 0.5s steps(6);
+}
+
+.petProp {
+  left: 14px;
+  bottom: 48px;
+  animation: rise 1.5s steps(8) forwards;
+}
+
+.playProp {
+  left: 52px;
+  bottom: 0;
+  animation: hop 0.5s steps(4) 3;
+}
+
+/* What it says, beside its meters. Text sits on white, never on the pattern. */
+/* Beside its body, clear of the meters card above. */
+.caption {
+  position: absolute;
+  top: 34px;
+  left: calc(100% + 6px);
+  padding: 0 3px;
+  border: 1px solid var(--color-black);
+  background: var(--color-white);
+  color: var(--color-black);
+  font-family: var(--font-system);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.caption svg {
+  display: block;
+  margin: 2px 0;
+}
+
+/* Rename: a small card over its head. */
+.rename {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 220px;
+  margin-left: -110px;
+  padding: 8px;
+  border: 1px solid var(--color-black);
+  background: var(--color-white);
+  box-shadow: 2px 2px 0 var(--color-black);
+  font-family: var(--font-document);
+  pointer-events: auto;
+}
+
+.renameLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-system);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--color-black);
+  font: inherit;
+  font-family: var(--font-document);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.renameButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (pointer: coarse) {
+  .input {
+    min-height: 44px;
+  }
+}

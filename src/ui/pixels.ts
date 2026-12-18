@@ -6,7 +6,7 @@
 //            'g' light grey (platinum)   's' silver   'D' dark grey
 //            'L' lavender   'l' light lavender   'B' blue   'b' light blue
 //            'Y' yellow   'y' cream   'O' orange   'R' red   'G' green
-//            'T' tan   'P' pink
+//            'T' tan   'P' pink   'M' mint
 //
 // All rows of one drawing must have the same length.
 
@@ -28,6 +28,7 @@ export const PALETTE = {
   G: '#33aa33',
   T: '#ddcc99',
   P: '#ff99cc',
+  M: '#bbeeaa',
 } as const;
 
 export type PaletteChar = keyof typeof PALETTE;
