@@ -279,6 +279,35 @@ export function colorize(
   );
 }
 
+/** Where a well-fed creature gets wider: from this row down, each listed column is drawn
+ *  twice; the rows above (antennae, peak, the dinosaur's head) only shift to stay centred.
+ *  Every listed column is inside the body on every widened row, so the outline stays shut
+ *  and faces, crosses and cheeks keep their shape. */
+const BELLY: Record<Species, { from: number; columns: number[]; sag: number }> =
+  {
+    alien: { from: 9, columns: [2, 13], sag: 13 },
+    blob: { from: 9, columns: [2, 13], sag: 13 },
+    dino: { from: 0, columns: [9, 9], sag: 11 },
+  };
+
+/** A rounder creature, for one that's been overfed: two pixels wider round the middle,
+ *  and its tummy (the `sag` row) hangs one pixel lower. Works on 1-bit and colour drawings alike, so colour it first. */
+export function fatten(species: Species, rows: readonly string[]): string[] {
+  const { from, columns, sag } = BELLY[species];
+  const extra = columns.length;
+  // The dinosaur's head stays put and its back and tail move out; the others grow both ways.
+  const left = species === 'dino' ? 0 : extra / 2;
+  const wide = rows.map((row, y) => {
+    if (y < from) return ' '.repeat(left) + row + ' '.repeat(extra - left);
+    const out = [...row];
+    for (const x of [...columns].sort((a, b) => b - a)) {
+      out.splice(x, 0, out[x]!);
+    }
+    return out.join('');
+  });
+  return [...wide.slice(0, sag + 1), ...wide.slice(sag)];
+}
+
 /** Double every pixel: a 16x16 creature as a 32x32 desktop icon. */
 export function upscale(rows: readonly string[]): string[] {
   return rows.flatMap((row) => {

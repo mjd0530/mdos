@@ -30,15 +30,20 @@ import { useDrawing, useReducedMotion } from './draw';
 import {
   ACTIONS,
   describeMeter,
+  isFat,
+  isStuffed,
+  lifeText,
   METERS,
   moodOf,
   MOOD_TEXT,
   NAME_MAX,
+  stageOf,
   WARN,
   type Action,
   type MeterName,
   type Pet,
   type Refusal,
+  type Stage,
 } from './model';
 import { Pixels } from './Pixels';
 import { METER_ICONS, PROPS } from './props';
@@ -60,9 +65,15 @@ import styles from './DesktopPet.module.css';
 // it wants them, or drag one onto it. Its poops go in the Trash. Loaded only once there's
 // a pet (OS.tsx).
 
-/** Whole pixels per art pixel: a 16×16 creature is 48px, a 32×32 egg 64px. */
-const SCALE = 3;
-const SIZE = 16 * SCALE;
+/** Whole pixels per art pixel as it grows: a 16×16 creature hatches 32px tall (the size
+ *  it is inside its 64px egg), is 48px as a kid and 64px grown up. */
+const STAGE_SCALE: Record<Stage, number> = { baby: 2, kid: 3, grown: 4 };
+
+/** Its sprite's size on screen: an overfed pet is two art pixels wider and one taller. */
+const spriteSize = (scale: number, fat: boolean) => ({
+  w: (16 + (fat ? 2 : 0)) * scale,
+  h: (16 + (fat ? 1 : 0)) * scale,
+});
 /** The tiny meters above its head. */
 const HUD_H = 30;
 /** The meters card with its labels showing (it grows upward). */
@@ -114,13 +125,25 @@ const DONE: Record<Action, [string, (name: string) => string]> = {
 };
 
 const REFUSED: Record<Refusal, [string, (name: string) => string]> = {
-  full: ['So full!', (name) => `${name} is full.`],
   tired: ['Too sleepy…', (name) => `${name} is too sleepy to play.`],
   rested: ['Not sleepy!', (name) => `${name} isn't sleepy.`],
   napping: [
     'Zzz…',
     (name) => `${name} is napping. Let it rest, or give it a pet.`,
   ],
+};
+
+/** Fed when it was already full: it eats it anyway, and it shows. */
+const STUFFED: [string, (name: string) => string] = [
+  'Stuffed!',
+  (name) => `${name} is stuffed. Too many snacks make it round.`,
+];
+
+/** How it's described by size, for screen readers. */
+const STAGE_WORD: Record<Stage, string> = {
+  baby: 'baby',
+  kid: 'young',
+  grown: 'grown-up',
 };
 
 const HATCH_FRAMES = [400, 140, 140, 140, 140, 450, 700];
@@ -156,6 +179,13 @@ export default function DesktopPet() {
   const reduced = useReducedMotion();
   const color = useDisplay() === 'color';
   const draw = useDrawing();
+  const stage: Stage = pet ? stageOf(pet) : 'kid';
+  const scale = STAGE_SCALE[stage];
+  const fat = !!pet && isFat(pet);
+  const { w: W, h: H } = spriteSize(scale, fat);
+  /** How it looked, for its goodbye wave once it's gone. */
+  const look = useRef({ scale, fat });
+  if (pet) look.current = { scale, fat };
   const hintId = useId();
   const poopHintId = useId();
   const treatHintId = useId();
@@ -194,11 +224,11 @@ export default function DesktopPet() {
   // Where it may walk: anywhere on the desktop, keeping its meters on screen. Phones
   // keep it on a strip of ground under the launcher.
   const bounds = {
-    minX: EDGE + SIZE / 2,
-    maxX: Math.max(EDGE + SIZE / 2, size.w - EDGE - SIZE / 2),
+    minX: EDGE + W / 2,
+    maxX: Math.max(EDGE + W / 2, size.w - EDGE - W / 2),
     // Room for the meters card even with its labels showing.
-    minY: phone ? size.h - EDGE : EDGE + LABELLED_HUD_H + SIZE,
-    maxY: Math.max(EDGE + HUD_H + SIZE, size.h - EDGE),
+    minY: phone ? size.h - EDGE : EDGE + LABELLED_HUD_H + H,
+    maxY: Math.max(EDGE + HUD_H + H, size.h - EDGE),
   };
   const clamp = useCallback(
     (p: Point): Point => ({
@@ -283,12 +313,12 @@ export default function DesktopPet() {
     if (el && walkMs > 0) {
       const style = getComputedStyle(el);
       setAt({
-        x: parseFloat(style.left) + SIZE / 2,
-        y: parseFloat(style.top) + HUD_H + SIZE,
+        x: parseFloat(style.left) + W / 2,
+        y: parseFloat(style.top) + HUD_H + H,
       });
     }
     setWalkMs(0);
-  }, [walkMs]);
+  }, [walkMs, W, H]);
 
   // Wander: now and then walk somewhere new, at a pace that suits its mood.
   const still =
@@ -626,7 +656,7 @@ export default function DesktopPet() {
       return;
     }
     // Put down where it was dropped.
-    setAt(clamp({ x: dropped.x, y: dropped.y + SIZE / 2 }));
+    setAt(clamp({ x: dropped.x, y: dropped.y + H / 2 }));
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -643,8 +673,14 @@ export default function DesktopPet() {
   };
 
   const doAction = (current: Pet, action: Action) => {
+    usePet.getState().tick();
+    const stuffed = isStuffed(usePet.getState().pet ?? current, action);
     const refused = usePet.getState().act(action);
-    const [short, long] = refused ? REFUSED[refused] : DONE[action];
+    const [short, long] = refused
+      ? REFUSED[refused]
+      : stuffed
+        ? STUFFED
+        : DONE[action];
     setCaption({ text: short, key: Date.now() });
     announce(long(current.name));
     if (!refused) playPetSound(action, current.species);
@@ -665,7 +701,7 @@ export default function DesktopPet() {
     const r = icon.getBoundingClientRect();
     // Stand just left of it, feet level with the bottom of its picture.
     return clamp({
-      x: r.left - layer.left - SIZE / 2,
+      x: r.left - layer.left - W / 2,
       y: r.top - layer.top + 44,
     });
   };
@@ -739,10 +775,11 @@ export default function DesktopPet() {
       );
     }
     if (!farewell) return null;
+    const was = spriteSize(look.current.scale, look.current.fat);
     return (
       <div
         className={`${styles.scene} ${farewell.floating ? styles.floatAway : ''}`}
-        style={{ left: spot.x - SIZE / 2, top: spot.y - SIZE }}
+        style={{ left: spot.x - was.w / 2, top: spot.y - was.h }}
         aria-hidden="true"
       >
         <Pixels
@@ -750,8 +787,9 @@ export default function DesktopPet() {
             current.departed.species,
             'happy',
             farewell.frame % 2 === 0,
+            look.current.fat,
           )}
-          scale={SCALE}
+          scale={look.current.scale}
         />
       </div>
     );
@@ -760,7 +798,9 @@ export default function DesktopPet() {
   const showPet = pet && mood && !scene && at;
   const description =
     pet && mood
-      ? `${pet.name} the ${SPECIES_LABEL[pet.species]}, ${
+      ? `${pet.name} the ${STAGE_WORD[stage]} ${SPECIES_LABEL[pet.species]}${
+          fat ? ', a bit round' : ''
+        }, ${
           mood === 'asleep'
             ? 'asleep'
             : MOOD_TEXT[mood].replace(/^(is|feels) /, '').replace('.', '')
@@ -779,9 +819,9 @@ export default function DesktopPet() {
 
   // The walker's top-left corner: meters, then the sprite.
   const corner = lifted
-    ? { x: lifted.x - SIZE / 2, y: lifted.y - SIZE / 2 - HUD_H }
+    ? { x: lifted.x - W / 2, y: lifted.y - H / 2 - HUD_H }
     : at
-      ? { x: at.x - SIZE / 2, y: at.y - SIZE - HUD_H }
+      ? { x: at.x - W / 2, y: at.y - H - HUD_H }
       : null;
 
   return (
@@ -798,9 +838,12 @@ export default function DesktopPet() {
             ref={walkerRef}
             className={styles.walker}
             data-lifted={lifted ? '' : undefined}
+            data-stage={stage}
             style={{
               left: corner.x,
               top: corner.y,
+              ['--pet-w' as string]: `${W}px`,
+              ['--pet-h' as string]: `${H}px`,
               transition:
                 walkMs > 0 && !reduced && !lifted
                   ? `left ${walkMs}ms linear, top ${walkMs}ms linear`
@@ -861,7 +904,10 @@ export default function DesktopPet() {
                 className={`${styles.sprite} ${anim ?? ''}`}
                 data-facing={facing}
               >
-                <Pixels rows={draw(pet.species, mood)} scale={SCALE} />
+                <Pixels
+                  rows={draw(pet.species, mood, false, fat)}
+                  scale={scale}
+                />
               </span>
               {acting && acting.action !== 'sleep' && (
                 <Prop key={`prop-${acting.key}`} action={acting.action} />
@@ -943,7 +989,7 @@ export default function DesktopPet() {
             )}
             {litter.length > 0 &&
               `${litter.length === 1 ? 'A poop needs' : `${litter.length} poops need`} cleaning up. `}
-            Press Enter to look after {pet.name}.
+            {lifeText(pet, Date.now())}. Press Enter to look after {pet.name}.
           </span>
         )}
       </div>
@@ -953,7 +999,15 @@ export default function DesktopPet() {
           x={menu.x}
           y={menu.y}
           label={pet.name}
-          header={<Meters pet={pet} color={color} shown inline />}
+          header={
+            <>
+              <span className={styles.life}>
+                {lifeText(pet, Date.now())}
+                {fat ? ', a bit round' : ''}
+              </span>
+              <Meters pet={pet} color={color} shown inline />
+            </>
+          }
           onClose={() => setMenu(null)}
           items={[
             ...ACTIONS.map((action) => ({

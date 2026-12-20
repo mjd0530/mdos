@@ -6,6 +6,7 @@ import {
   creature,
   egg,
   EGG_VARIANTS,
+  fatten,
   hatchingEgg,
   nudge,
   SPECIES,
@@ -71,5 +72,51 @@ describe('eggs', () => {
       [0, 1, 2].map((v) => egg(v as EggVariant, false).join('')),
     );
     expect(patterns.size).toBe(3);
+  });
+});
+
+/** Body pixels ('o' or a colour) that touch the outside: the outline has a gap. */
+function leaks(rows: readonly string[]): number {
+  const at = (x: number, y: number) => rows[y]?.[x] ?? ' ';
+  let count = 0;
+  rows.forEach((row, y) =>
+    [...row].forEach((c, x) => {
+      if (c === ' ' || c === '#') return;
+      const near = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
+      if (near.includes(' ')) count++;
+    }),
+  );
+  return count;
+}
+
+describe('fatten', () => {
+  for (const species of SPECIES) {
+    it.each(MOODS)(`a round ${species} %s is 18x17 and still shut`, (mood) => {
+      for (const wave of [false, true]) {
+        const rows = creature(species, mood, { wave });
+        for (const drawing of [rows, colorize(species, rows, mood)]) {
+          const fat = fatten(species, drawing);
+          const art = parsePixels(fat);
+          expect([art.width, art.height]).toEqual([18, 17]);
+          expect(new Set(fat.map((row) => row.length))).toEqual(new Set([18]));
+          // The dinosaur's belly is open between its legs, and that gap widens with it.
+          expect(leaks(fat)).toBe(
+            leaks(drawing) + (species === 'dino' ? 2 : 0),
+          );
+        }
+      }
+    });
+  }
+
+  it('keeps its face', () => {
+    // The eyes and mouth (rows 9-12 of the alien and blob) are all still there.
+    for (const species of ['alien', 'blob'] as const) {
+      const fat = fatten(species, creature(species, 'happy'));
+      const count = (rows: readonly string[]) =>
+        rows.join('').split('#').length;
+      expect(count(fat.slice(9, 13))).toBeGreaterThanOrEqual(
+        count(creature(species, 'happy').slice(9, 13)),
+      );
+    }
   });
 });
