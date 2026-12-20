@@ -39,7 +39,31 @@ export interface Pet {
   digest: number;
   /** Napping on its own because Energy ran out; wakes when it's full again. */
   napping: boolean;
+  /** Hours spent well fed: it grows up as these add up (see GROW_AT). */
+  growth: number;
+  /** 0-100, from being fed when it was already full. FAT or more and it looks it. */
+  weight: number;
 }
+
+/** It hatches a baby, is a kid after a day well fed and grown up after three. A pet that
+ *  goes hungry doesn't grow until it's fed again. */
+export const STAGES = ['baby', 'kid', 'grown'] as const;
+export type Stage = (typeof STAGES)[number];
+export const GROW_AT: Record<Exclude<Stage, 'baby'>, number> = {
+  kid: 24,
+  grown: 72,
+};
+export const STAGE_LABEL: Record<Stage, string> = {
+  baby: 'Baby',
+  kid: 'Kid',
+  grown: 'Grown-up',
+};
+/** Weight for each meal when it's already full (Hunger FULL or more). */
+export const OVERFEED = 20;
+/** Fed this much more than it needs, it gets visibly round. */
+export const FAT = 40;
+/** Hunger at or above which it's full: another meal is too much. */
+export const FULL = 90;
 
 const HOUR = 60 * 60 * 1000;
 export const MINUTE = 60 * 1000;
@@ -62,6 +86,10 @@ export const RATES = {
   freshen: 10,
   /** Health lost per hour while Hygiene is under LOW: a mess alone is slow to hurt. */
   grime: 0.25,
+  /** Weight lost per hour, so a binge wears off in a day or so. */
+  slim: 2,
+  /** Weight lost to each game. */
+  exercise: 5,
 } as const;
 
 /** A poop every few hours, sooner after a meal; the first soon after hatching so a visitor
@@ -130,19 +158,43 @@ export function hatch(
     poops: 0,
     digest: FIRST_POOP,
     napping: false,
+    growth: 0,
+    weight: 0,
   };
 }
+
+/** How grown up it is. Hunger alone decides whether it grows: see advance. */
+export function stageOf(pet: Pick<Pet, 'growth'>): Stage {
+  if (pet.growth >= GROW_AT.grown) return 'grown';
+  if (pet.growth >= GROW_AT.kid) return 'kid';
+  return 'baby';
+}
+
+export const isFat = (pet: Pick<Pet, 'weight'>) => pet.weight >= FAT;
 
 /** Bring the meters up to `now`. Returns the pet, or `ranAway` if Health reached 0 on the
  *  way (it goes off to explore; nothing dies). */
 export function advance(pet: Pet, now: number): { pet: Pet; ranAway: boolean } {
   let elapsed = Math.min(Math.max(0, now - pet.updated), MAX_AWAY);
-  let { hunger, happiness, energy, health, hygiene, poops, digest, napping } =
-    pet;
+  let {
+    hunger,
+    happiness,
+    energy,
+    health,
+    hygiene,
+    poops,
+    digest,
+    napping,
+    growth,
+    weight,
+  } = pet;
   while (elapsed > 0) {
     const ms = Math.min(STEP, elapsed);
     elapsed -= ms;
     const hours = ms / HOUR;
+    // It grows only while it's well fed, so a hungry pet stays small.
+    if (hunger >= WELL) growth = Math.min(GROW_AT.grown, growth + hours);
+    weight = clamp(weight - RATES.slim * hours);
     hunger = clamp(hunger - RATES.hunger * hours);
     happiness = clamp(happiness - RATES.happiness * hours);
     if (napping) {
@@ -183,6 +235,8 @@ export function advance(pet: Pet, now: number): { pet: Pet; ranAway: boolean } {
           poops,
           digest,
           napping,
+          growth,
+          weight,
           updated: now,
         },
         ranAway: true,
@@ -200,6 +254,8 @@ export function advance(pet: Pet, now: number): { pet: Pet; ranAway: boolean } {
       poops,
       digest,
       napping,
+      growth,
+      weight,
       updated: now,
     },
     ranAway: false,
@@ -210,7 +266,11 @@ export type Action = 'feed' | 'pet' | 'play' | 'sleep';
 export const ACTIONS: readonly Action[] = ['feed', 'pet', 'play', 'sleep'];
 
 /** Why an action did nothing, shown in the status line. */
-export type Refusal = 'full' | 'tired' | 'rested' | 'napping';
+export type Refusal = 'tired' | 'rested' | 'napping';
+
+/** Fed when it was already full: it eats it anyway and puts on weight. */
+export const isStuffed = (pet: Pet, action: Action) =>
+  action === 'feed' && !pet.napping && pet.hunger >= FULL;
 
 /** Do an action now. The pet must already be up to date (call `advance` first). */
 export function act(pet: Pet, action: Action): { pet: Pet; refused?: Refusal } {
@@ -224,7 +284,16 @@ export function act(pet: Pet, action: Action): { pet: Pet; refused?: Refusal } {
   };
   switch (action) {
     case 'feed':
-      if (pet.hunger >= 90) return { pet, refused: 'full' };
+      if (isStuffed(pet, action)) {
+        // Too much: no good for it, and it shows.
+        return {
+          pet: {
+            ...change({ hunger: 30, health: -2 }),
+            weight: clamp(pet.weight + OVERFEED),
+            digest: Math.min(pet.digest, POOP_AFTER_MEAL),
+          },
+        };
+      }
       return {
         pet: {
           ...change({ hunger: 30, health: 3 }),
@@ -235,7 +304,12 @@ export function act(pet: Pet, action: Action): { pet: Pet; refused?: Refusal } {
       return { pet: change({ happiness: 15 }) };
     case 'play':
       if (pet.energy < 15) return { pet, refused: 'tired' };
-      return { pet: change({ happiness: 25, energy: -15, hunger: -5 }) };
+      return {
+        pet: {
+          ...change({ happiness: 25, energy: -15, hunger: -5 }),
+          weight: clamp(pet.weight - RATES.exercise),
+        },
+      };
     case 'sleep':
       if (pet.energy >= 90) return { pet, refused: 'rested' };
       return { pet: change({ energy: 40, happiness: 5 }) };
@@ -287,6 +361,12 @@ export function describeMeter(meter: MeterName, value: number): string {
   return `${v} of 100, ${words[meter][level]}`;
 }
 
+/** "Baby, hatched today", "Kid, 2 days old". */
+export function lifeText(pet: Pet, now: number): string {
+  const age = ageText(pet, now);
+  return `${STAGE_LABEL[stageOf(pet)]}, ${age[0]!.toLowerCase()}${age.slice(1)}`;
+}
+
 /** "Hatched today", "1 day old", "12 days old". */
 export function ageText(pet: Pet, now: number): string {
   const days = Math.floor((now - pet.born) / (24 * HOUR));
@@ -326,6 +406,11 @@ export function sanitizePet(value: unknown): Pet | null {
       ? Math.min(POOP_EVERY, Math.max(0, p.digest))
       : POOP_EVERY,
     napping: p.napping === true,
+    // Growth came later: an older saved pet is as grown as its age.
+    growth: isNumber(p.growth)
+      ? Math.min(GROW_AT.grown, Math.max(0, p.growth))
+      : Math.min(GROW_AT.grown, Math.max(0, (p.updated - p.born) / HOUR)),
+    weight: isNumber(p.weight) ? clamp(p.weight) : 0,
   };
 }
 

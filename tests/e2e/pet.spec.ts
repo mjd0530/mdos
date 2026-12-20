@@ -137,9 +137,11 @@ test('an egg hatches into a pet on the desktop that you can feed and play with',
   expect(
     (await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations,
   ).toEqual([]);
-  // Full up: it says so rather than doing nothing silently.
+  // Full up: it eats anyway, says so, and puts on a little weight.
   await menu.getByRole('menuitem', { name: 'Feed' }).click();
-  await expect(page.getByText(`${name} is full.`)).toBeAttached();
+  await expect(
+    page.getByText(`${name} is stuffed.`, { exact: false }),
+  ).toBeAttached();
   if (!phone) await expect(pet).toBeFocused();
 
   await choose(page, name, 'Play', phone);

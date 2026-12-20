@@ -32,26 +32,68 @@ export const PROPS = {
   },
 } as const;
 
-/** Tiny 5×5 icons for the meters over the pet's head, in the meters' colours. */
+/** Tiny 7×7 icons for the meters, in the meters' colours: an apple, a heart, a bolt, a
+ *  shower and a red cross. Each has its own outline, so none reads as another (the heart
+ *  is Happiness and the Pet action only). */
 export const METER_ICONS = {
   hunger: {
     color: '#ff8800',
-    rows: ['  #  ', '## ##', '#####', '#####', ' ### '],
+    rows: [
+      '   ##  ',
+      '  #    ',
+      ' ## ## ',
+      '#######',
+      '#######',
+      '#######',
+      ' ## ## ',
+    ],
   },
   happiness: {
     color: '#dd2277',
-    rows: ['## ##', '#####', '#####', ' ### ', '  #  '],
+    rows: [
+      ' ## ## ',
+      '#######',
+      '#######',
+      '#######',
+      ' ##### ',
+      '  ###  ',
+      '   #   ',
+    ],
   },
   energy: {
     color: '#3366cc',
-    rows: ['  ###', ' ### ', '#####', ' ### ', '###  '],
+    rows: [
+      '    ###',
+      '   ### ',
+      '  ###  ',
+      ' ######',
+      '   ### ',
+      '  ##   ',
+      ' #     ',
+    ],
   },
   hygiene: {
     color: '#22aaaa',
-    rows: ['  #  ', ' ### ', ' ### ', '#####', ' ### '],
+    rows: [
+      '    ###',
+      '    #  ',
+      '  ###  ',
+      ' ##### ',
+      '       ',
+      ' # # # ',
+      '# # #  ',
+    ],
   },
   health: {
-    color: '#33aa33',
-    rows: [' ### ', ' ### ', '#####', ' ### ', ' ### '],
+    color: '#dd2222',
+    rows: [
+      '  ###  ',
+      '  ###  ',
+      '#######',
+      '#######',
+      '#######',
+      '  ###  ',
+      '  ###  ',
+    ],
   },
 } as const;

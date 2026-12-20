@@ -103,18 +103,10 @@ export function feedToPet(node: VNode): boolean {
   const pet = state.pet;
   if (!pet || !isEdible(node)) return false;
   const refused = state.act('feed', 'Crunch!');
+  // Only napping stops it: a full pet eats it anyway, and gets rounder.
   if (refused) {
-    usePet.setState({
-      say: {
-        text: refused === 'napping' ? 'Zzz…' : 'So full!',
-        key: Date.now(),
-      },
-    });
-    announce(
-      refused === 'napping'
-        ? `${pet.name} is napping.`
-        : `${pet.name} is too full to eat ${node.name}.`,
-    );
+    usePet.setState({ say: { text: 'Zzz…', key: Date.now() } });
+    announce(`${pet.name} is napping.`);
     return false;
   }
   useDesktop.getState().trash(node.id);

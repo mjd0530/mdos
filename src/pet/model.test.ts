@@ -6,11 +6,16 @@ import {
   cleanName,
   cleanUp,
   describeMeter,
+  FAT,
+  GROW_AT,
   hatch,
+  isFat,
+  lifeText,
   MINUTE,
   moodOf,
   rollEgg,
   sanitizePet,
+  stageOf,
   type Pet,
 } from './model';
 
@@ -165,7 +170,6 @@ describe('act', () => {
   });
 
   it('says no when an action would not help', () => {
-    expect(act(newPet(), 'feed').refused).toBe('full');
     expect(act(newPet({ energy: 10 }), 'play').refused).toBe('tired');
     expect(act(newPet(), 'sleep').refused).toBe('rested');
     expect(act(newPet({ napping: true }), 'feed').refused).toBe('napping');
@@ -210,11 +214,83 @@ describe('sanitizePet', () => {
     expect(sanitizePet(JSON.parse(JSON.stringify(saved)))?.hunger).toBe(100);
   });
 
+  it('grows an older saved pet to its age, at its usual weight', () => {
+    const { growth: _g, weight: _w, ...old } = newPet();
+    const saved = { ...old, updated: T0 + 30 * HOUR };
+    expect(sanitizePet(saved)).toMatchObject({ growth: 30, weight: 0 });
+    expect(stageOf(sanitizePet(saved)!)).toBe('kid');
+  });
+
   it('drops anything malformed', () => {
     expect(sanitizePet(null)).toBeNull();
     expect(sanitizePet({ ...newPet(), species: 'dragon' })).toBeNull();
     expect(sanitizePet({ ...newPet(), egg: 9 })).toBeNull();
     expect(sanitizePet({ ...newPet(), health: 'lots' })).toBeNull();
     expect(sanitizePet({ ...newPet(), name: '   ' })).toBeNull();
+  });
+});
+
+/** Visit every `every` hours for `hours`, feeding it (and petting it) each time. */
+function look(pet: Pet, hours: number, every: number, feeds = 1): Pet {
+  let current = pet;
+  for (let h = every; h <= hours; h += every) {
+    current = advance(current, current.updated + every * HOUR).pet;
+    for (let i = 0; i < feeds; i++) current = act(current, 'feed').pet;
+    current = act(current, 'pet').pet;
+  }
+  return current;
+}
+
+describe('growing up', () => {
+  it('hatches a baby, is a kid after a day well fed and grown up after three', () => {
+    const pet = newPet();
+    expect(stageOf(pet)).toBe('baby');
+    expect(stageOf(look(pet, 23, 4))).toBe('baby');
+    expect(stageOf(look(pet, GROW_AT.kid + 4, 4))).toBe('kid');
+    expect(stageOf(look(pet, GROW_AT.grown + 4, 4))).toBe('grown');
+    expect(lifeText(look(pet, 80, 4), T0 + 80 * HOUR)).toBe(
+      'Grown-up, 3 days old',
+    );
+  });
+
+  it('stays small while it goes hungry', () => {
+    // Fed only now and then, it spends most days under half full.
+    const hungry = look(newPet({ hunger: 40 }), 4 * 24, 24, 0);
+    expect(hungry.growth).toBeLessThan(GROW_AT.kid);
+    expect(stageOf(hungry)).toBe('baby');
+    // Left alone from full, it grows only while it's still well fed.
+    const alone = advance(newPet(), T0 + 2 * 24 * HOUR).pet;
+    expect(alone.growth).toBeCloseTo(12.5, 0);
+  });
+
+  it('grows only while Hunger is half full or more', () => {
+    const fed = advance(newPet({ hunger: 100 }), T0 + 10 * HOUR).pet;
+    expect(fed.growth).toBeCloseTo(10, 5);
+    const starving = advance(newPet({ hunger: 10 }), T0 + 10 * HOUR).pet;
+    expect(starving.growth).toBe(0);
+  });
+});
+
+describe('overfeeding', () => {
+  it('eats when full, puts on weight and loses a little Health', () => {
+    const { pet, refused } = act(newPet(), 'feed');
+    expect(refused).toBeUndefined();
+    expect(pet).toMatchObject({ hunger: 100, health: 98, weight: 20 });
+    expect(isFat(pet)).toBe(false);
+    expect(isFat(act(pet, 'feed').pet)).toBe(true);
+  });
+
+  it('does not count a meal it needed', () => {
+    expect(act(newPet({ hunger: 60 }), 'feed').pet.weight).toBe(0);
+  });
+
+  it('slims down with time and play', () => {
+    const fat = newPet({ weight: FAT + 10 });
+    expect(isFat(advance(fat, T0 + 6 * HOUR).pet)).toBe(false);
+    expect(act(fat, 'play').pet.weight).toBe(FAT + 5);
+  });
+
+  it('a pet fed a little too often in a day gets round', () => {
+    expect(isFat(look(newPet(), 12, 1, 2))).toBe(true);
   });
 });
