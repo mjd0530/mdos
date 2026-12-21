@@ -73,8 +73,11 @@ interface PetState {
   pet: Pet | null;
   /** The egg on the desktop. Rolled afresh each visit (not saved) until it hatches. */
   egg: Egg;
-  /** No egg on the desktop until this time (just after a goodbye). */
+  /** No egg on the desktop until this time (just after a goodbye, or emptying it out of
+   *  the Trash). */
   eggAt: number | null;
+  /** The egg is in the Trash: Put Away brings it back, Empty Trash throws it out. */
+  eggTrashed: boolean;
   /** The pet window's own Sound checkbox. */
   sound: boolean;
   /** The last pet to leave, for the note in its window. Cleared by the next hatch. */
@@ -95,6 +98,10 @@ interface PetState {
   /** Where the pet is now, so a new poop lands beside it. */
   where: Spot | null;
 
+  trashEgg: () => void;
+  putEggAway: () => void;
+  /** Empty Trash with the egg in it: it's gone, and a new one turns up a little later. */
+  throwAwayEgg: () => void;
   /** Hatch the egg; `x` is where it was, so the hatching plays there. */
   hatchEgg: (from?: { x: number; y: number; focus: boolean }) => Pet;
   /** Bring the meters up to date. Runs the pet off if Health reached 0. */
@@ -136,6 +143,7 @@ export const usePet = create<PetState>()(
       pet: null,
       egg: rollEgg(),
       eggAt: null,
+      eggTrashed: false,
       sound: true,
       departed: null,
       askingGoodbye: false,
@@ -148,6 +156,19 @@ export const usePet = create<PetState>()(
       treats: [],
       where: null,
 
+      trashEgg: () => {
+        if (!get().pet) set({ eggTrashed: true });
+      },
+      putEggAway: () => set({ eggTrashed: false }),
+      throwAwayEgg: () => {
+        if (!get().eggTrashed) return;
+        set({
+          eggTrashed: false,
+          egg: rollEgg(),
+          eggAt: Date.now() + NEXT_EGG_DELAY,
+        });
+      },
+
       hatchEgg: (from) => {
         const { egg } = get();
         const pet = hatch(egg, Date.now());
@@ -157,6 +178,7 @@ export const usePet = create<PetState>()(
           treats: [],
           departed: null,
           eggAt: null,
+          eggTrashed: false,
           noteOpen: false,
           scene:
             from === undefined
@@ -287,6 +309,7 @@ export const usePet = create<PetState>()(
       partialize: (state) => ({
         pet: state.pet,
         eggAt: state.eggAt,
+        eggTrashed: state.eggTrashed,
         sound: state.sound,
         departed: state.departed,
         litter: state.litter.map(({ x, y }) => ({ x, y })),
@@ -311,6 +334,8 @@ export const usePet = create<PetState>()(
           litter: settle(spots, pet?.poops ?? 0, null),
           // A new visit always has an egg waiting if there's no pet.
           eggAt: null,
+          // Still in the Trash until it's put away or emptied (only while there's no pet).
+          eggTrashed: !pet && s.eggTrashed === true,
           sound: typeof s.sound === 'boolean' ? s.sound : true,
           departed:
             departed &&

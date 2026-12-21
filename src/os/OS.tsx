@@ -12,7 +12,12 @@ import { Screensaver } from './Screensaver';
 import { useIdleScreensaver, useScreensaver } from './screensaverState';
 import { TRASH_ID, useDesktop } from './desktopStore';
 import { DesktopIcons } from './DesktopIcons';
-import { emptyTrash, moveToTrash, useEmptyTrashAlert } from './trash';
+import {
+  emptyTrash,
+  moveToTrash,
+  selectedEgg,
+  useEmptyTrashAlert,
+} from './trash';
 import { MenuBar } from './menubar/MenuBar';
 import { NowPlaying } from './NowPlaying';
 import { desktop, findNode, menuItems } from '../vfs';
@@ -97,7 +102,7 @@ export function OS() {
           cleanUp: () => useDesktop.getState().cleanUp(),
           moveToTrash: () => {
             const id = useDesktop.getState().selectedId;
-            const node = id ? findNode(id) : undefined;
+            const node = id ? (selectedEgg(id) ?? findNode(id)) : undefined;
             if (node) moveToTrash(node);
           },
           emptyTrash,
@@ -217,6 +222,7 @@ export function OS() {
           useWindows.getState().forgetAll();
           useDesktop.getState().cleanUp();
           useDesktop.getState().restoreAll();
+          usePet.getState().putEggAway();
           useSettings.getState().restoreDefaults();
           useDesktopPattern.getState().reset();
           clearSaved();

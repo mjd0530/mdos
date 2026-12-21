@@ -43,6 +43,7 @@ export function DesktopIcons() {
   usePetClock();
   const eggIcon = useEggIcon();
   const petName = usePet((s) => s.pet?.name);
+  const eggTrashed = usePet((s) => s.eggTrashed && !s.pet);
   const bounds = useWindows((s) => s.bounds);
   const phone = useDeviceMode() === 'phone';
   const { positions, selectedId, select, place, cleanUp, trashed } =
@@ -58,9 +59,9 @@ export function DesktopIcons() {
     () => [
       ...desktop.children.filter((node) => !trashed.includes(node.id)),
       ...(eggIcon ? [eggIcon] : []),
-      trashed.length > 0 ? TRASH_FULL : TRASH,
+      trashed.length > 0 || eggTrashed ? TRASH_FULL : TRASH,
     ],
-    [trashed, eggIcon],
+    [trashed, eggIcon, eggTrashed],
   );
 
   const positionOf = (node: VNode) => {
@@ -73,10 +74,8 @@ export function DesktopIcons() {
 
   const open = (node: VNode) =>
     isEggIcon(node.id) ? hatchEgg() : openNode(node);
-  // The egg stays put: it isn't Mike's to throw away, and it's about to hatch.
-  const trash = (node: VNode) => {
-    if (!isEggIcon(node.id)) moveToTrash(node);
-  };
+  // The egg can go in the Trash too; emptying the Trash throws it out for a new one.
+  const trash = (node: VNode) => moveToTrash(node);
 
   const menuItems = (node: VNode | null): ContextMenuItem[] => {
     if (!node) {
@@ -96,7 +95,14 @@ export function DesktopIcons() {
     }
     const openItem = { id: 'open', label: 'Open', onSelect: () => open(node) };
     if (isEggIcon(node.id)) {
-      return [{ id: 'open', label: 'Hatch', onSelect: () => open(node) }];
+      return [
+        { id: 'open', label: 'Hatch', onSelect: () => open(node) },
+        {
+          id: 'trash',
+          label: 'Move to Trash',
+          onSelect: () => moveToTrash(node),
+        },
+      ];
     }
     if (node.id === TRASH_ID) {
       return [
@@ -144,11 +150,9 @@ export function DesktopIcons() {
           return true;
         }}
         onDropOnTarget={(id, origin) => {
-          if (isEggIcon(id)) {
-            place(id, origin);
-            return;
-          }
-          const node = desktop.children.find((n) => n.id === id);
+          const node = isEggIcon(id)
+            ? eggIcon
+            : desktop.children.find((n) => n.id === id);
           if (!node) return;
           // Put Away brings it back to where the drag started.
           place(id, origin);

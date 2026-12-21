@@ -14,11 +14,22 @@ export const EGG_ID = 'pet-egg';
 
 export const isEggIcon = (id: string | null | undefined) => id === EGG_ID;
 
-/** The egg icon to show on the desktop now, if any. */
+/** The egg as a desktop item. */
+export const eggNode = (variant = usePet.getState().egg.variant): AppNode => ({
+  id: EGG_ID,
+  kind: 'app',
+  appId: 'pet',
+  name: 'Egg',
+  icon: EGG_ICON[variant],
+});
+
+/** The egg icon to show on the desktop now, if any: none once it's hatched, while it's
+ *  in the Trash, or for a little while after a goodbye. */
 export function useEggIcon(): AppNode | null {
   const pet = usePet((s) => s.pet);
   const egg = usePet((s) => s.egg);
   const eggAt = usePet((s) => s.eggAt);
+  const eggTrashed = usePet((s) => s.eggTrashed);
   const [now, setNow] = useState(() => Date.now());
 
   // After a goodbye the next egg turns up a little later.
@@ -35,15 +46,19 @@ export function useEggIcon(): AppNode | null {
   }, [eggAt]);
 
   return useMemo(() => {
-    if (pet || (eggAt !== null && now < eggAt)) return null;
-    return {
-      id: EGG_ID,
-      kind: 'app',
-      appId: 'pet',
-      name: 'Egg',
-      icon: EGG_ICON[egg.variant],
-    };
-  }, [pet, egg, eggAt, now]);
+    if (pet || eggTrashed || (eggAt !== null && now < eggAt)) return null;
+    return eggNode(egg.variant);
+  }, [pet, egg, eggAt, eggTrashed, now]);
+}
+
+/** The egg in the Trash, if it's there. */
+export function useTrashedEgg(): AppNode | null {
+  const eggTrashed = usePet((s) => s.eggTrashed && !s.pet);
+  const egg = usePet((s) => s.egg);
+  return useMemo(
+    () => (eggTrashed ? eggNode(egg.variant) : null),
+    [eggTrashed, egg],
+  );
 }
 
 /** Keep the meters moving while MDOS is open: on load, every minute, and on return to the
