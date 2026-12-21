@@ -349,7 +349,7 @@ The pet used to stay the same 48px sprite for life, with only an age in days. No
 - **Three sizes:** it hatches a **baby** (32px: the size it was inside its egg), is a **kid** (48px) after 24 hours well fed and **grown up** (64px) after 72. It's the same drawing at 2, 3 and 4 screen pixels per art pixel, so it stays crisp.
 - **Only if it's fed:** growth counts hours with Hunger at 50 or more (`growth` in `src/pet/model.ts`), so a pet left hungry stays small until it's fed again. A visit or two a day grows it up in about three days. It never shrinks back.
 - **Overfeeding:** Feed (or a snack, or an eaten desktop icon) when Hunger is already 90 or more is no longer refused: it eats it, says "Stuffed!", loses 2 Health and gains 20 `weight`. At 40 or more it's visibly round (`fatten` in `src/assets/pet/art.ts`: two art pixels wider round the middle and one lower at the tummy, outline kept shut). Weight wears off at 2 an hour and 5 a game, so a binge shows for most of a day.
-- **Saying so:** its menu opens with its stage and age ("Kid, 2 days old", plus "a bit round"), and its accessible name and description say it too.
+- **Saying so:** its menu opens with its name, stage and age ("Chomp, Kid, 2 days old", plus "a bit round"), and its accessible name and description say it too.
 - **Older saved pets** count as grown as their age (hours since hatching) and start at no extra weight.
 - **Meter icons** are 7×7 now, with an outline each: apple (Hunger), heart (Happiness), bolt (Energy), shower (Hygiene, was a drop) and a red cross (Health, was a green plus); the Health bar is red to match.
 

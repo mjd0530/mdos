@@ -30,3 +30,32 @@
   margin-bottom: 3px;
   border-bottom: 1px solid var(--color-black);
 }
+
+/* Header on the left, items on the right, with a rule between them. */
+.menu[data-beside] {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: start;
+}
+
+.menu[data-beside] .header {
+  height: 100%;
+  margin: 0 3px 0 0;
+  padding: 4px 12px 6px 16px;
+  border-right: 1px solid var(--color-black);
+  border-bottom: 0;
+}
+
+/* Too narrow for two columns: back to the header above the items. */
+@media (max-width: 340px) {
+  .menu[data-beside] {
+    display: block;
+  }
+
+  .menu[data-beside] .header {
+    height: auto;
+    margin: 0 0 3px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-black);
+  }
+}
