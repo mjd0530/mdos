@@ -83,7 +83,8 @@ _2026-11-10 · Accepted_
 
 DNS is deferred. Until then the site is served from GitHub's default address, so the CI build sets `BASE_PATH=/mdos/` and there is no `public/CNAME`.
 **To switch to `os.mikedemar.com` (D-002):** add a Route 53 CNAME `os → mjd0530.github.io`; restore `public/CNAME` containing `os.mikedemar.com`; remove `BASE_PATH` from `.github/workflows/ci.yml`; set the custom domain and Enforce HTTPS in Settings → Pages.
-**Rule until then:** asset and link URLs go through Vite (imports, `import.meta.env.BASE_URL`), never hard-coded `/…` paths, so they work under both addresses.
+**Switched 2026-12-21:** Route 53 CNAME added (Mike); `public/CNAME` restored and `BASE_PATH` removed from CI. Mike sets the custom domain and Enforce HTTPS in Settings → Pages right after this merges, since `mjd0530.github.io/mdos/` stops loading assets until he does.
+**Rule (still applies):** asset and link URLs go through Vite (imports, `import.meta.env.BASE_URL`), never hard-coded `/…` paths, so they work under both addresses.
 
 ## D-014 Fonts: Pixel Operator HB + Pixel Operator
 _2026-11-10 · Accepted_

@@ -10,8 +10,8 @@ const { version } = JSON.parse(
 
 // https://vite.dev/config/
 export default defineConfig({
-  // Where the site is served from. CI sets BASE_PATH=/mdos/ while the site lives at
-  // mjd0530.github.io/mdos/; it becomes '/' once os.mikedemar.com is set up (D-013).
+  // Where the site is served from: '/' at os.mikedemar.com (D-013). BASE_PATH stays as an
+  // escape hatch for serving from a subpath, e.g. a fork's username.github.io/mdos/.
   base: process.env.BASE_PATH ?? '/',
   plugins: [react(), contentPlugin(), cspPlugin()],
   define: {
