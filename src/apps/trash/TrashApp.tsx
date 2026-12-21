@@ -4,6 +4,7 @@ import { useDeviceMode } from '../../os/device';
 import { IconView, type IconLayout } from '../../os/IconView';
 import { openNode } from '../../os/open';
 import { emptyTrash, putAway } from '../../os/trash';
+import { isEggIcon, useTrashedEgg } from '../../pet/desktop';
 import { ContextMenu } from '../../ui/ContextMenu';
 import { desktop, type VNode } from '../../vfs';
 import bar from '../../ui/toolbar.module.css';
@@ -33,9 +34,16 @@ export default function TrashApp() {
   const [menu, setMenu] = useState<{ node: VNode; at: Point } | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
 
-  const nodes = trashed
-    .map((id) => desktop.children.find((node) => node.id === id))
-    .filter((node): node is VNode => !!node);
+  const egg = useTrashedEgg();
+  const nodes = [
+    ...trashed
+      .map((id) => desktop.children.find((node) => node.id === id))
+      .filter((node): node is VNode => !!node),
+    ...(egg ? [egg] : []),
+  ];
+  // Opening the egg from the Trash takes it back out to the desktop, where it hatches.
+  const open = (node: VNode) =>
+    isEggIcon(node.id) ? putAway(node) : openNode(node);
   const count = nodes.length;
 
   // Putting the last item away removes the focused icon with the list: land on the
@@ -95,7 +103,7 @@ export default function TrashApp() {
           nodes={nodes}
           selectedId={selectedId}
           onSelect={setSelectedId}
-          onOpen={openNode}
+          onOpen={open}
           onContextMenu={(node, at) => {
             if (node) setMenu({ node, at });
           }}
@@ -117,11 +125,15 @@ export default function TrashApp() {
           label={menu.node.name}
           onClose={closeMenu}
           items={[
-            {
-              id: 'open',
-              label: 'Open',
-              onSelect: () => openNode(menu.node),
-            },
+            ...(isEggIcon(menu.node.id)
+              ? []
+              : [
+                  {
+                    id: 'open',
+                    label: 'Open',
+                    onSelect: () => openNode(menu.node),
+                  },
+                ]),
             {
               id: 'put-away',
               label: 'Put Away',

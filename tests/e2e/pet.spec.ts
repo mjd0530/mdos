@@ -386,3 +386,49 @@ test('feeding it a desktop icon puts the icon in the Trash', async ({
     page.getByRole('menuitem', { name: 'Feed to Pebble' }),
   ).toHaveCount(0);
 });
+
+test('the egg can go in the Trash; emptying it throws the egg out and a new one turns up', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(testInfo), 'desktop keyboard and menu bar');
+  await page.clock.install();
+  await page.goto('./');
+  const trashWindow = page.getByRole('dialog', { name: 'Trash' });
+
+  // In, and back out with Put Away.
+  await icon(page, 'Egg').focus();
+  await page.keyboard.press('Delete');
+  await expect(icon(page, 'Egg')).toHaveCount(0);
+  await expect(page.getByText('Egg moved to Trash')).toBeAttached();
+  await icon(page, 'Trash').focus();
+  await page.keyboard.press('Enter');
+  const inTrash = trashWindow.getByRole('option', { name: 'Egg' });
+  await inTrash.focus();
+  await page.keyboard.press('Shift+F10');
+  await page
+    .getByRole('menu', { name: 'Egg' })
+    .getByRole('menuitem', { name: 'Put Away' })
+    .click();
+  await expect(icon(page, 'Egg')).toBeVisible();
+
+  // In again, and still there after a reload.
+  await icon(page, 'Egg').focus();
+  await page.keyboard.press('Delete');
+  await page.reload();
+  await expect(icon(page, 'Egg')).toHaveCount(0);
+  await icon(page, 'Trash').focus();
+  await page.keyboard.press('Enter');
+  await expect(trashWindow.getByRole('option', { name: 'Egg' })).toBeVisible();
+
+  // Empty Trash throws the egg away for good (no scolding: it isn't Mike's).
+  await trashWindow.getByRole('button', { name: 'Empty' }).click();
+  await expect(
+    page.getByText('The Trash is empty. A new egg will turn up soon.'),
+  ).toBeAttached();
+  await expect(page.getByRole('dialog', { name: /whaddaya/ })).toHaveCount(0);
+  await expect(trashWindow.getByText('The Trash is empty.')).toBeVisible();
+  await expect(icon(page, 'Egg')).toHaveCount(0);
+  // A new egg turns up a couple of minutes later.
+  await page.clock.runFor(2 * 60 * 1000 + 500);
+  await expect(icon(page, 'Egg')).toBeVisible();
+});
