@@ -20,6 +20,9 @@ interface ContextMenuProps {
   items: ContextMenuItem[];
   /** Something to look at above the items (decorative: not read out or focusable). */
   header?: ReactNode;
+  /** Put the header beside the items instead of above them, so a long menu stays short.
+   *  Narrow screens stack them again. */
+  headerBeside?: boolean;
   onClose: () => void;
 }
 
@@ -31,6 +34,7 @@ export function ContextMenu({
   label,
   items,
   header,
+  headerBeside = false,
   onClose,
 }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -104,6 +108,7 @@ export function ContextMenu({
       role="menu"
       aria-label={label}
       className={`${chrome.menu} ${styles.menu}`}
+      data-beside={(header && headerBeside) || undefined}
       style={position}
       onKeyDown={onKeyDown}
       onContextMenu={(event) => event.preventDefault()}
@@ -113,34 +118,36 @@ export function ContextMenu({
           {header}
         </div>
       )}
-      {items.map((item, index) => (
-        <div
-          key={item.id}
-          ref={(el) => {
-            itemRefs.current[index] = el;
-          }}
-          role="menuitem"
-          tabIndex={-1}
-          aria-disabled={item.disabled || undefined}
-          data-highlighted={active === index || undefined}
-          className={chrome.menuItem}
-          onPointerEnter={() => {
-            if (!item.disabled) setActive(index);
-          }}
-          onClick={() => choose(index)}
-        >
-          {withIcons ? (
-            <span className={styles.withIcon}>
-              <span className={styles.icon} aria-hidden="true">
-                {item.icon}
+      <div className={styles.items} role="none">
+        {items.map((item, index) => (
+          <div
+            key={item.id}
+            ref={(el) => {
+              itemRefs.current[index] = el;
+            }}
+            role="menuitem"
+            tabIndex={-1}
+            aria-disabled={item.disabled || undefined}
+            data-highlighted={active === index || undefined}
+            className={chrome.menuItem}
+            onPointerEnter={() => {
+              if (!item.disabled) setActive(index);
+            }}
+            onClick={() => choose(index)}
+          >
+            {withIcons ? (
+              <span className={styles.withIcon}>
+                <span className={styles.icon} aria-hidden="true">
+                  {item.icon}
+                </span>
+                {item.label}
               </span>
-              {item.label}
-            </span>
-          ) : (
-            item.label
-          )}
-        </div>
-      ))}
+            ) : (
+              item.label
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

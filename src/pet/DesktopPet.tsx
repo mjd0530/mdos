@@ -999,10 +999,11 @@ export default function DesktopPet() {
           x={menu.x}
           y={menu.y}
           label={pet.name}
+          headerBeside
           header={
             <>
               <span className={styles.life}>
-                {lifeText(pet, Date.now())}
+                {pet.name}, {lifeText(pet, Date.now())}
                 {fat ? ', a bit round' : ''}
               </span>
               <Meters pet={pet} color={color} shown inline />

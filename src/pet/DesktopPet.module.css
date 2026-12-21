@@ -153,6 +153,9 @@
 /* How grown up it is, over the meters in its menu. */
 .life {
   display: block;
+  /* Wraps to the meters' width rather than widening the menu. */
+  width: 0;
+  min-width: 100%;
   margin-bottom: 4px;
   line-height: 16px;
 }
