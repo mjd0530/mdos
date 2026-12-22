@@ -291,7 +291,7 @@ A playful System 7 Trash. Content is read-only, so nothing is ever deleted; the 
 - **On the desktop**, in the bottom slot of the first icon column (System 7's corner); the default arrangement keeps that slot free. Phones show it as the last launcher tile. The icon shows a lifted lid and paper (`trashFull`, 1-bit and colour) when anything is inside.
 - **In:** drag a desktop icon onto the Trash (it inverts while an icon hovers over it), right-click / long-press → Move to Trash, File → Move to Trash, or Delete / Backspace on a focused icon. A synthesized "clatter" plays on release (`sounds.ts`, D-003), and the move is announced. Only top-level desktop items; items inside folders stay where they are.
 - **Out:** open the Trash (a window like Files), then right-click / long-press → Put Away returns the icon to where it was dragged from; or drag an icon out of the Trash window onto the desktop to drop it there (desktops and tablets). A rising blip plays.
-- **Empty Trash** (the Trash window's Empty button, the Special menu and the Trash's context menu) empties nothing of Mike's (only the pet's egg is thrown away; D-040): it opens a classic error alert with an original stop-sign icon (`stop`) and an original buzzy error sound (`error`; Apple's own alert icons and sounds are off limits): "Error! Hey, whaddaya think you're doing?" with a "Sorry!" button. `Alert` gained a `sound` option for this.
+- **Empty Trash** (the Trash window's Empty button, the Special menu and the Trash's context menu) empties nothing of Mike's (only the pet's egg is thrown away; D-040; an empty Trash just says so, D-045): it opens a classic error alert with an original stop-sign icon (`stop`) and an original buzzy error sound (`error`; Apple's own alert icons and sounds are off limits): "Error! Hey, whaddaya think you're doing?" with a "Sorry!" button. `Alert` gained a `sound` option for this.
 - **Remembered:** Trash contents persist in `mikeos:desktop` (v2) alongside icon positions. Clean Up leaves the Trash alone; Reset Desktop puts everything back.
 - Items open normally from inside the Trash. Files showing the Desktop folder hides trashed items too.
 
@@ -384,3 +384,18 @@ Right-click the desktop and make a folder or a plain text file, name it, write i
 - **Reset Desktop keeps them**, like the pet: they're the visitor's work.
 - **Text Editor** (`src/apps/editor`) is separate from Notes, which only reads Mike's documents.
 - **Two tabs** stay in step through the browser's `storage` event, so one can't save over the other with an old copy.
+
+## D-045 The rest of the December audit
+_2026-12-22 · Accepted (Bubba: "all!")_
+
+- **The pet can stay put:** Stay Put / Roam Around in its menu, remembered in `mikeos:pet`. Staying put also stops its bob, so nothing on the desktop has to keep moving (WCAG 2.2.2). Only the first snack or ball of a visit is announced. Its meter bars are twice as wide, and the Happiness bar matches its heart.
+- **Collapsed windows keep their contents** (scroll position, half-typed text): hidden, not removed. Phones ignore the collapsed state, since they have no box to undo it.
+- **Menus show only what can work:** Edit and View are gone until something in them does. File → Open opens the selected icon.
+- **The player opens right of centre** the first time (`window.place: 'right'`), clear of the windows cascading from the left. Play retries a song that failed to load.
+- **Reset Desktop defaults to Cancel**, like every other dialog that throws something away.
+- **Pattern names** match the colours you see: Lilac, Mint and Pink Stripe in Colors (`colorName`); Grey, Light and Diagonal in Black & White.
+- **Targets:** the menu bar and the player's rows are 44px on touch screens. With a mouse the title bar boxes still look 11px but take a 25px click, with 12px between them.
+- **The cursor clock hides while a menu is open.** Pressed, selected and highlighted controls use the system's own selection colours in Windows high contrast (`base.css`).
+- **Shared links** show a picture and iPhones get a home screen icon, both drawn from MDOS's own art by `scripts/social-images.mjs`.
+- **Published pages** no longer carry Markdown comments (`TODO(mike)` notes), and only mention lyrics once a song has some.
+- **Saving:** a window drag saves once, on release, and nothing is written to `localStorage` when it hasn't changed.

@@ -190,7 +190,7 @@
 
 .bar {
   position: relative;
-  width: 14px;
+  width: 28px;
   height: 5px;
   border: 1px solid var(--color-black);
   background: var(--color-white);

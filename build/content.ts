@@ -271,6 +271,10 @@ export function renderDoc(
   const marked = new Marked({
     gfm: true,
     renderer: {
+      // Comments are notes to ourselves: keep them out of the published page.
+      html({ text }: Tokens.HTML | Tokens.Tag) {
+        return text.replace(/<!--[\s\S]*?-->\s*/g, '');
+      },
       heading({ tokens, depth }: Tokens.Heading) {
         if (depth === 1) {
           throw new ContentError(

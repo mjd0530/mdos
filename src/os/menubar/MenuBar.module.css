@@ -115,11 +115,11 @@
 /* Touch: a taller bar and wider titles, same look. */
 @media (pointer: coarse) {
   .bar {
-    height: 32px;
+    height: 44px;
   }
   .title {
     padding: 0 6px;
-    min-width: 40px;
+    min-width: 44px;
     justify-content: center;
   }
 }

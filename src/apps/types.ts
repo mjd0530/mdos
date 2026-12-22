@@ -28,6 +28,8 @@ export interface AppDefinition<Payload = unknown> {
   window?: {
     size?: Size;
     minSize?: Size;
+    /** Where it opens until a visitor moves it: the cascade, or right of centre. */
+    place?: 'cascade' | 'right';
     /** 'none': free-standing (D-035). No title bar, frame or scroll bars: the app draws
      *  its own shape and uses useWindowFrame() for its drag grip and close button. Never
      *  zoomed; centred on phones. */

@@ -60,7 +60,7 @@ import styles from './DesktopPet.module.css';
 
 // The pet lives on the desktop itself (D-040): it roams the desktop above the icons and
 // below the windows, with tiny meters floating over its head. Click it (or Enter) for its
-// menu: Feed, Pet, Play, Sleep, Clean Up, Sound, Rename, Say goodbye. Drag it onto the
+// menu: Feed, Pet, Play, Sleep, Clean Up, Stay Put, Sound, Rename, Say goodbye. Drag it onto the
 // Trash to say goodbye. Snacks and balls turn up now and then: it walks over to them when
 // it wants them, or drag one onto it. Its poops go in the Trash. Loaded only once there's
 // a pet (OS.tsx).
@@ -150,6 +150,10 @@ const STAGE_WORD: Record<Stage, string> = {
 
 const HATCH_FRAMES = [400, 140, 140, 140, 140, 450, 700];
 
+/** A snack or ball has been announced this visit: the rest turn up quietly, so screen
+ *  readers aren't interrupted every minute or two. */
+let treatAnnounced = false;
+
 /** Meters that already played their warning this visit. */
 const warned = new Set<MeterName>();
 
@@ -175,6 +179,7 @@ export default function DesktopPet() {
   const renaming = usePet((s) => s.panel === 'rename');
   const effect = usePet((s) => s.effect);
   const sound = usePet((s) => s.sound);
+  const roams = usePet((s) => s.roams);
   const litter = usePet((s) => s.litter);
   const treats = usePet((s) => s.treats);
   const phone = useDeviceMode() === 'phone';
@@ -297,7 +302,10 @@ export default function DesktopPet() {
           );
           const kind = kinds[Math.floor(Math.random() * kinds.length)]!;
           state.addTreat(kind, { x: random(0.05, 0.8), y: random(0.15, 1) });
-          announce(`A ${kind} turned up on the desktop.`);
+          if (!treatAnnounced) {
+            treatAnnounced = true;
+            announce(`A ${kind} turned up on the desktop.`);
+          }
         }
         schedule(random(60_000, 150_000));
       }, ms);
@@ -325,6 +333,7 @@ export default function DesktopPet() {
   // Wander: now and then walk somewhere new, at a pace that suits its mood.
   const still =
     !pet ||
+    !roams ||
     reduced ||
     renaming ||
     menu !== null ||
@@ -815,7 +824,7 @@ export default function DesktopPet() {
       ? styles[`${acting.action}Anim`]
       : walkMs > 0
         ? styles.walkAnim
-        : mood === 'asleep'
+        : mood === 'asleep' || !roams
           ? undefined
           : styles.idleAnim;
 
@@ -1042,6 +1051,18 @@ export default function DesktopPet() {
                   },
                 ]
               : []),
+            {
+              id: 'roam',
+              label: roams ? 'Stay Put' : 'Roam Around',
+              onSelect: () => {
+                usePet.getState().setRoams(!roams);
+                announce(
+                  roams
+                    ? `${pet.name} will stay put.`
+                    : `${pet.name} is off to roam.`,
+                );
+              },
+            },
             {
               id: 'sound',
               label: sound ? 'Turn Sound Off' : 'Turn Sound On',

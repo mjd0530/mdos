@@ -5,6 +5,8 @@ import { patternDataUri } from '../ui/pixels';
 
 export interface DesktopPattern {
   name: string;
+  /** Its name on the colour display, where `name` wouldn't fit what you see. */
+  colorName?: string;
   /** The 1-bit drawing ('#' and 'o'), used in Black & White. */
   rows: readonly string[];
   /** Colour display: recolour the 1-bit drawing ('#' → fg, 'o' → bg)… */
@@ -16,6 +18,7 @@ export interface DesktopPattern {
 export const PATTERNS = {
   grey: {
     name: 'Grey',
+    colorName: 'Lilac',
     colors: { fg: '#6f6fb8', bg: '#9a9ad6' },
     rows: [
       '#o#o#o#o',
@@ -30,6 +33,7 @@ export const PATTERNS = {
   },
   light: {
     name: 'Light',
+    colorName: 'Mint',
     colors: { fg: '#55aa88', bg: '#ccf2e4' },
     rows: [
       '#ooo#ooo',
@@ -44,6 +48,7 @@ export const PATTERNS = {
   },
   diagonal: {
     name: 'Diagonal',
+    colorName: 'Pink Stripe',
     colors: { fg: '#cc6699', bg: '#ffd6ea' },
     rows: [
       '#ooo#ooo',
@@ -194,6 +199,12 @@ export const PATTERNS = {
 } as const satisfies Record<string, DesktopPattern>;
 
 export type PatternName = keyof typeof PATTERNS;
+
+/** What a pattern is called in the current display mode. */
+export function patternName(name: PatternName, display: 'color' | 'bw') {
+  const pattern: DesktopPattern = PATTERNS[name];
+  return (display === 'color' && pattern.colorName) || pattern.name;
+}
 
 /** The CSS background for a pattern in the current display mode. */
 export function patternImage(

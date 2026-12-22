@@ -90,8 +90,9 @@ test.describe('mouse', () => {
 
     await chooseSpecial(page, 'Reset Desktop…');
     const dialog = page.getByRole('dialog', { name: 'Reset the desktop?' });
-    await expect(dialog.getByRole('button', { name: 'Reset' })).toBeFocused();
-    await page.keyboard.press('Enter');
+    // Return can't wipe the desktop by accident.
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Reset' }).click();
 
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(await icon(page, 'Contact').boundingBox()).toEqual(start);

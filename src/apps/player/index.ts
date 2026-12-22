@@ -11,6 +11,7 @@ export default defineApp({
   instances: 'single',
   inMarkMenu: true,
   // Free-standing (D-035): it draws its own device, with no window frame.
-  window: { size: PLAYER_SIZE, frame: 'none' },
+  // Right of centre, so it doesn't land on the windows opening on the left (D-045).
+  window: { size: PLAYER_SIZE, frame: 'none', place: 'right' },
   load: () => import('./PlayerApp'),
 });

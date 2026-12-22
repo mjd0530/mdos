@@ -258,6 +258,18 @@
   color: var(--color-highlight-text);
 }
 
+/* Fingers: 44px rows, on a screen just tall enough for four of them. */
+@media (pointer: coarse) {
+  .screen {
+    height: 200px;
+  }
+
+  .list button {
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 .empty {
   padding: 4px 6px;
 }

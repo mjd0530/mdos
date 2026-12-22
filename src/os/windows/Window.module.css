@@ -27,6 +27,14 @@
   flex: 1;
 }
 
+.collapsedBody {
+  /* No height rather than display: none, which can lose the scroll position. */
+  flex: none;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
 .grow {
   position: absolute;
   inset: 0;

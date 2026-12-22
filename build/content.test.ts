@@ -379,6 +379,22 @@ describe('galleries', () => {
   });
 });
 
+describe('comments', () => {
+  it('stay out of the published document', () => {
+    write('fs.yaml', 'desktop:\n  - doc: readme\n');
+    write(
+      'readme.md',
+      doc(
+        'Read Me',
+        'Hi <!-- inline --> there.\n\n<!-- TODO(mike): later -->\n',
+      ),
+    );
+    const html = build().docs.get('readme')?.doc.html ?? '';
+    expect(html).toMatch(/Hi +there\./);
+    expect(html).not.toContain('<!--');
+  });
+});
+
 describe('plain pages', () => {
   const options = {
     base: '/mdos/',

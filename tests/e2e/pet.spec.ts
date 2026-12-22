@@ -531,9 +531,13 @@ test('its menu scrolls when the screen is too short for it', async ({
   await petOnDesktop(page, 'Pebble').focus();
   await page.keyboard.press('Enter');
   const menu = page.getByRole('menu', { name: 'Pebble' });
-  const box = (await menu.boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.y + box.height).toBeLessThanOrEqual(200);
+  // Once it has moved into place.
+  await expect
+    .poll(async () => {
+      const box = await menu.boundingBox();
+      return !!box && box.y >= 0 && box.y + box.height <= 200;
+    })
+    .toBe(true);
   await page.keyboard.press('ArrowUp'); // round to the last item
   const last = menu.getByRole('menuitem', { name: 'Say goodbye…' });
   await expect(last).toBeFocused();
@@ -586,4 +590,27 @@ test('a poop cleaned in another tab leaves focus on the right one', async ({
   await expect(poops).toHaveCount(2);
   await expect(poops.first()).toBeFocused();
   expect(await focusedX()).toBe(before);
+});
+
+test('Stay Put keeps the pet where it is, and is remembered', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'the same on every device');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await seedPet(page, 0);
+  await page.goto('./');
+  await choose(page, 'Pebble', 'Stay Put');
+  await page.mouse.move(5, 300);
+  await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+  const pet = petOnDesktop(page, 'Pebble');
+  const before = await pet.boundingBox();
+  await page.clock.runFor(60_000);
+  expect(await pet.boundingBox()).toEqual(before);
+
+  await page.reload();
+  await pet.click();
+  await expect(
+    page.getByRole('menuitem', { name: 'Roam Around' }),
+  ).toBeVisible();
 });

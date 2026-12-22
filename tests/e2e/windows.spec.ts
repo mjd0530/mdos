@@ -219,3 +219,76 @@ test('no axe violations with windows open', async ({ page }) => {
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('collapsing keeps what was in the window', async ({ page }) => {
+  await page
+    .getByRole('listbox', { name: 'Desktop' })
+    .getByRole('option', { name: 'Weather', exact: true })
+    .focus();
+  await page.keyboard.press('Enter');
+  const w = win(page, 'Weather');
+  await w
+    .getByRole('button', { name: /Change|Search/ })
+    .first()
+    .click();
+  const field = w.getByRole('textbox').or(w.getByRole('searchbox'));
+  await field.fill('Rale');
+  await w.getByRole('button', { name: 'Collapse Weather' }).click();
+  await expect(field).toBeHidden();
+  expect((await box(w)).height).toBeLessThan(30);
+  await w.getByRole('button', { name: 'Expand Weather' }).click();
+  await expect(field).toHaveValue('Rale');
+});
+
+test('a collapsed window opens up on a phone-sized screen', async ({
+  page,
+}) => {
+  await newWindow(page);
+  const w = win(page, 'Hello 1');
+  await w.getByRole('button', { name: 'Collapse Hello 1' }).click();
+  await page.setViewportSize({ width: 390, height: 700 });
+  await expect(w).not.toHaveAttribute('data-collapsed');
+  expect((await box(w)).height).toBeGreaterThan(400);
+});
+
+test.describe('dragging', () => {
+  test.skip(({ isMobile }) => isMobile, 'mouse drags on desktop only');
+
+  test('a window drag saves its place once, on release', async ({ page }) => {
+    await page
+      .getByRole('listbox', { name: 'Desktop' })
+      .getByRole('option', { name: 'Weather', exact: true })
+      .focus();
+    await page.keyboard.press('Enter');
+    const w = win(page, 'Weather');
+    await expect(w).toBeVisible();
+    await page.evaluate(() => {
+      const counts = { saves: 0 };
+      Object.assign(window, { counts });
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'mikeos:windows') counts.saves++;
+        setItem.call(this, key, value);
+      };
+    });
+    const start = await box(w.getByRole('heading', { name: 'Weather' }));
+    await page.mouse.move(start.x + 5, start.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 125, start.y + 65, { steps: 30 });
+    await page.mouse.up();
+    const moved = await box(w);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { counts: { saves: number } }).counts.saves,
+      ),
+    ).toBe(1);
+
+    await page.reload();
+    await page
+      .getByRole('listbox', { name: 'Desktop' })
+      .getByRole('option', { name: 'Weather', exact: true })
+      .focus();
+    await page.keyboard.press('Enter');
+    expect(await box(win(page, 'Weather'))).toEqual(moved);
+  });
+});

@@ -81,6 +81,8 @@ interface PetState {
   eggTrashed: boolean;
   /** The pet window's own Sound checkbox. */
   sound: boolean;
+  /** It wanders the desktop. Off: it stays where it's put (WCAG 2.2.2). */
+  roams: boolean;
   /** The last pet to leave, for the note in its window. Cleared by the next hatch. */
   departed: Departed | null;
   /** "Say goodbye to …?" is showing (the shell draws it). */
@@ -112,6 +114,7 @@ interface PetState {
   rename: (name: string) => void;
   goodbye: () => void;
   setSound: (sound: boolean) => void;
+  setRoams: (roams: boolean) => void;
   /** Throw one poop (or all of them) in the Trash. */
   clean: (id?: number) => void;
   moveItem: (id: number, spot: Spot) => void;
@@ -149,6 +152,7 @@ export const usePet = create<PetState>()(
       eggAt: null,
       eggTrashed: false,
       sound: true,
+      roams: true,
       departed: null,
       askingGoodbye: false,
       noteOpen: false,
@@ -270,6 +274,8 @@ export const usePet = create<PetState>()(
 
       setSound: (sound) => set({ sound }),
 
+      setRoams: (roams) => set({ roams }),
+
       clean: (id) => {
         const { pet, litter } = get();
         if (!pet || pet.poops === 0) return;
@@ -320,6 +326,7 @@ export const usePet = create<PetState>()(
         eggAt: state.eggAt,
         eggTrashed: state.eggTrashed,
         sound: state.sound,
+        roams: state.roams,
         departed: state.departed,
         litter: state.litter.map(({ x, y }) => ({ x, y })),
       }),
@@ -356,6 +363,7 @@ export const usePet = create<PetState>()(
           // Still in the Trash until it's put away or emptied (only while there's no pet).
           eggTrashed: !pet && s.eggTrashed === true,
           sound: typeof s.sound === 'boolean' ? s.sound : true,
+          roams: typeof s.roams === 'boolean' ? s.roams : true,
           departed:
             departed &&
             typeof departed.name === 'string' &&

@@ -36,9 +36,9 @@ export function moveToTrash(node: VNode) {
 /** Empty Trash never empties Mike's things: it opens an error alert (shown by the shell,
  *  OS.tsx). It does throw away the pet's egg (a new one turns up later) and, once the
  *  visitor says yes, the files and folders they made (D-044). */
-export const useEmptyTrashAlert = create<{ open: boolean }>(() => ({
-  open: false,
-}));
+export const useEmptyTrashAlert = create<{
+  open: 'refused' | 'empty' | null;
+}>(() => ({ open: null }));
 
 export function emptyTrash() {
   if (useDesktop.getState().trashed.some(isMine)) {
@@ -47,8 +47,9 @@ export function emptyTrash() {
   }
   const egg = usePet.getState().eggTrashed;
   if (egg) usePet.getState().throwAwayEgg();
-  if (!egg || useDesktop.getState().trashed.length > 0) {
-    useEmptyTrashAlert.setState({ open: true });
+  const others = useDesktop.getState().trashed.length > 0;
+  if (!egg || others) {
+    useEmptyTrashAlert.setState({ open: others ? 'refused' : 'empty' });
     return;
   }
   playSound('trash');

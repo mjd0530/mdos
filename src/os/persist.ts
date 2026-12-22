@@ -23,7 +23,10 @@ const safeLocalStorage: StateStorage = {
   },
   setItem: (key, value) => {
     try {
-      window.localStorage.setItem(key, value);
+      // Stores save on every change, even one that isn't saved (a window mid-drag).
+      if (window.localStorage.getItem(key) !== value) {
+        window.localStorage.setItem(key, value);
+      }
       unsaved.delete(key);
     } catch {
       /* storage full or blocked: keep running */

@@ -16,7 +16,7 @@ async function openControlPanel(page: Page) {
   return panel;
 }
 
-// Pattern swatches, not the Highlight Color swatches (both have a "Grey").
+// Pattern swatches, not the Highlight Color swatches (in Black & White both have a "Grey").
 const patternRadio = (panel: Locator, name: string) =>
   panel
     .getByRole('group', { name: 'Desktop Pattern' })
@@ -54,9 +54,9 @@ test('a chosen pattern lasts the visit, then the next visit is random', async ({
 
 test('the pattern group works with arrow keys', async ({ page }) => {
   const panel = await openControlPanel(page);
-  await patternRadio(panel, 'Grey').focus();
+  await patternRadio(panel, 'Lilac').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(patternRadio(panel, 'Light')).toBeChecked();
+  await expect(patternRadio(panel, 'Mint')).toBeChecked();
 });
 
 test('24-hour time changes the menu-bar clock', async ({ page }) => {

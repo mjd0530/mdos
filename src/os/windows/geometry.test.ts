@@ -4,6 +4,7 @@ import {
   clampRect,
   DEFAULT_MIN_SIZE,
   KEEP_VISIBLE,
+  rightRect,
   TITLE_BAR_HEIGHT,
   zoomedRect,
 } from './geometry';
@@ -72,5 +73,21 @@ describe('cascadeRect', () => {
 describe('zoomedRect', () => {
   it('fills the desktop', () => {
     expect(zoomedRect(desktop)).toEqual({ x: 2, y: 2, w: 995, h: 595 });
+  });
+});
+
+describe('rightRect', () => {
+  const size = { w: 272, h: 476 };
+
+  it('opens right of centre, clear of the first column of icons', () => {
+    const rect = rightRect(size, { w: 1280, h: 780 });
+    expect(rect.x).toBeGreaterThan(640);
+    expect(rect.x + rect.w).toBeLessThan(1280 - 100);
+  });
+
+  it('stays on small screens', () => {
+    const rect = rightRect(size, { w: 320, h: 400 });
+    expect(rect.x).toBeGreaterThanOrEqual(0);
+    expect(rect.y).toBeGreaterThanOrEqual(0);
   });
 });

@@ -59,6 +59,10 @@ function page(
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="icon" type="image/svg+xml" href="${options.base}favicon.svg">
+<link rel="apple-touch-icon" href="${options.base}apple-touch-icon.png">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:image" content="https://os.mikedemar.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <style>${STYLE}</style>
 </head>
 <body>
@@ -158,6 +162,12 @@ function listing(nodes: VNode[], options: PlainOptions): string {
 const time = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
+/** Only promise lyrics once a song has some. */
+const withLyrics = (albums: Album[]) =>
+  albums.some((album) => album.tracks.some((track) => track.lyrics))
+    ? ', with lyrics'
+    : '';
+
 function musicPage(options: PlainOptions): string {
   const albums = options.music
     .map((album) => {
@@ -185,7 +195,7 @@ ${tracks}
   return page(
     options,
     'Music · Mike DeMar',
-    'Albums from the music player in MDOS, with lyrics.',
+    `Albums from the music player in MDOS${withLyrics(options.music)}.`,
     `<nav><a href="${options.base}plain/">← All pages</a> · <a href="${options.base}">Open MDOS</a></nav>
 <main>
 <h1>Music</h1>
@@ -217,7 +227,7 @@ function indexPage(tree: FolderNode, menu: VNode[], options: PlainOptions) {
 little desktop computer. Everything in it is listed here as ordinary pages. My portfolio is at
 <a href="https://mikedemar.com/">mikedemar.com</a>.</p>
 ${listing([...menu.filter((node) => !onDesktop(tree, node)), ...tree.children], options)}
-${options.music.length > 0 ? `<p><a href="${options.base}plain/music/">Music</a>: the albums in the music player, with lyrics.</p>` : ''}
+${options.music.length > 0 ? `<p><a href="${options.base}plain/music/">Music</a>: the albums in the music player${withLyrics(options.music)}.</p>` : ''}
 </main>`,
   );
 }

@@ -86,7 +86,7 @@
 /* ---------- Colour display: System 7 on the Color Classic (D-031) ---------- */
 :root[data-display='color'] {
   --pet-hunger: #ff8800;
-  --pet-happiness: #ff99cc;
+  --pet-happiness: #dd2277;
   --pet-energy: #3366cc;
   --pet-health: #dd2222;
   --pet-hygiene: #22aaaa;

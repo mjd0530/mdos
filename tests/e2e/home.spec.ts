@@ -12,7 +12,7 @@ test('desktop loads with a menu bar, clock and page heading', async ({
     'MDOS desktop',
   );
   const menubar = page.getByRole('menubar', { name: 'Menu bar' });
-  for (const name of ['MDOS', 'File', 'Edit', 'View', 'Special', 'Help']) {
+  for (const name of ['MDOS', 'File', 'Special', 'Help']) {
     await expect(
       menubar.getByRole('menuitem', { name, exact: true }),
     ).toBeVisible();

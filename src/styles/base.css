@@ -58,3 +58,15 @@ a {
   background: var(--color-highlight);
   color: var(--color-highlight-text);
 }
+
+/* Windows high contrast replaces every background, so pressed, selected and highlighted
+   controls would look like the rest. Use its own selection colours. */
+@media (forced-colors: active) {
+  button:is([aria-pressed='true'], [aria-current]),
+  [role='menuitem']:is([data-highlighted], [aria-expanded='true']),
+  [role='option'][aria-selected='true'] {
+    forced-color-adjust: none;
+    background-color: Highlight !important;
+    color: HighlightText !important;
+  }
+}

@@ -201,7 +201,9 @@ export const usePlayer = create<PlayerState>()(
       toggle: () => (get().playing ? get().pause() : get().play()),
       play: () => {
         if (!get().album || !audio?.getAttribute('src')) return;
-        start(audio);
+        // It couldn't be loaded: fetch it again, in case the connection is back.
+        if (get().error) load(get().pos, true);
+        else start(audio);
       },
       pause: () => {
         // Pausing mid-swap cancels the swap: the pause it fires is real.

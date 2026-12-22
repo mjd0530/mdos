@@ -21,6 +21,6 @@
 
 @media (pointer: coarse) {
   .clock {
-    min-height: 32px;
+    min-height: 44px;
   }
 }
