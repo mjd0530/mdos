@@ -168,6 +168,33 @@ test.describe('assistive tech clicks', () => {
     await expect(page.getByRole('dialog', { name: 'MDOS' })).toBeVisible();
   });
 
+  test('a click that follows pointer events does not toggle twice', async ({
+    page,
+  }) => {
+    // Some screen readers send pointer events first, then a click with detail 0.
+    const press = (target: import('@playwright/test').Locator) =>
+      target.evaluate((el: HTMLElement) => {
+        for (const type of ['pointerdown', 'pointerup']) {
+          el.dispatchEvent(
+            new PointerEvent(type, { bubbles: true, cancelable: true }),
+          );
+        }
+        el.click();
+      });
+    const menu = page.getByRole('menu', { name: 'Special' });
+    await press(title(page, 'Special'));
+    await expect(menu).toBeVisible();
+    await press(title(page, 'Special'));
+    await expect(menu).toHaveCount(0);
+  });
+
+  test('a plain click outside closes the menu', async ({ page }) => {
+    await plainClick(title(page, 'Special'));
+    await expect(page.getByRole('menu')).toBeVisible();
+    await plainClick(page.getByRole('option').first());
+    await expect(page.getByRole('menu')).toHaveCount(0);
+  });
+
   test('a plain click on a disabled item does nothing', async ({ page }) => {
     await plainClick(title(page, 'File'));
     await plainClick(page.getByRole('menuitem', { name: 'Close Window' }));

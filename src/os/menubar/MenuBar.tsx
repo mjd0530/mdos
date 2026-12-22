@@ -16,6 +16,9 @@ interface OpenState {
   item: number | null;
 }
 
+/** A bare click this soon after a pointer press belongs to that press. */
+const PRESS_MS = 500;
+
 /**
  * System 7 menu bar following the WAI-ARIA menubar pattern.
  * Mouse: press a title to open; drag to an item and release, or click title then item.
@@ -28,6 +31,8 @@ export function MenuBar({ menus, end }: MenuBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const titleRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
+  // When a title last took a pointer press, to tell a bare click from the end of one.
+  const pressedAt = useRef(-Infinity);
 
   const enabledIndexes = useCallback(
     (menuIndex: number) =>
@@ -47,14 +52,23 @@ export function MenuBar({ menus, end }: MenuBarProps) {
     if (open?.item != null) itemRefs.current[open.item]?.focus();
   }, [open]);
 
-  // Clicking anywhere outside the menu bar closes the open menu.
+  // Clicking anywhere outside the menu bar closes the open menu. Assistive tech may send
+  // only a click (`detail` 0); a real one is left to pointerdown, so a drag off stays open.
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
       if (!barRef.current?.contains(event.target as Node)) setOpen(null);
     };
+    const onClick = (event: MouseEvent) => {
+      if (event.detail === 0 && !barRef.current?.contains(event.target as Node))
+        setOpen(null);
+    };
     document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
+    document.addEventListener('click', onClick);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('click', onClick);
+    };
   }, [open]);
 
   const openMenu = (menu: number, at: 'first' | 'last' | 'none') => {
@@ -177,11 +191,15 @@ export function MenuBar({ menus, end }: MenuBarProps) {
                 onPointerDown={(event) => {
                   if (event.button !== 0) return;
                   event.preventDefault(); // keep focus where it is; no focus ring on mouse use
+                  pressedAt.current = event.timeStamp;
                   if (isOpen) setOpen(null);
                   else openMenu(index, 'none');
                 }}
                 onClick={(event) => {
-                  if (event.detail !== 0) return; // a real press: onPointerDown did it
+                  // onPointerDown already did a real press. Some screen readers send
+                  // pointer events too, then a click with `detail` 0.
+                  if (event.detail !== 0) return;
+                  if (event.timeStamp - pressedAt.current < PRESS_MS) return;
                   if (isOpen) close(true);
                   else openMenu(index, 'first');
                 }}
