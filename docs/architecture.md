@@ -91,11 +91,12 @@ Zustand stores, each persisted under a versioned key; any parse failure falls ba
 |---|---|---|
 | `windows` | instances, z-order, focus, rect, state, payload | rects per app; open windows only if "Reopen windows" is on |
 | `desktop` | icon positions, selection, Trash contents (D-036) | positions and Trash |
+| `myFiles` (`src/vfs/myFiles.ts`, D-044) | files and folders the visitor made, with their text | all (`mikeos:files`; kept on Reset Desktop, synced between tabs) |
 | `settings` | sounds, screensaver delay/enabled, cursor clock, weather location | all |
 | `player` (`src/apps/player/playerStore.ts`) | album, play order, position, playing; owns the one `<audio>` element | volume, shuffle, repeat, look only (`mikeos:player`) |
 | `nowPlaying` (`src/os/nowPlayingStore.ts`) | title, artist, playing, for the menu-bar indicator | no |
 
-Special → Reset Desktop clears every `mikeos:*` key and reloads to defaults. Stores that load later (an app's own preferences) register with `onClearSaved()` in `src/os/persist.ts` to reset themselves.
+Special → Reset Desktop clears every `mikeos:*` key except those registered with `keepOnReset()` (the pet and the visitor's files) and reloads to defaults. Stores that load later (an app's own preferences) register with `onClearSaved()` in `src/os/persist.ts` to reset themselves.
 
 ## 5. Application framework
 
@@ -123,6 +124,7 @@ export default defineApp({
 |---|---|---|
 | Files | folder | Icon and list views, back/forward, path pop-up; icon view of Sketchbook shows thumbnails |
 | Notes | doc | Case studies, About, Read Me, Personal, Contact (D-009) |
+| Text Editor (`editor`) | text | Plain text the visitor writes; saved in their browser on every keystroke (D-044) |
 | Viewer | image | Single image, prev/next within its folder, title/date/description |
 | Weather | app | Open-Meteo; default Cary, NC; location only on explicit request |
 | Control Panel | app | Desktop pattern (this visit only; random each visit, D-033), sounds, screensaver, cursor clock, reset |

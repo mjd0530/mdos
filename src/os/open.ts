@@ -11,6 +11,9 @@ export function openNode(node: VNode) {
     case 'doc':
       launch('notes', { docId: node.docId, title: node.name });
       break;
+    case 'text':
+      launch('editor', { fileId: node.id });
+      break;
     case 'app':
       launch(node.appId);
       break;

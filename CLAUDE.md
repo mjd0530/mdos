@@ -30,6 +30,7 @@ New project, separate from the Astro portfolio (`~/Documents/GitHub/website`). R
 
 ## Architecture
 - `src/os/` shell: `OS` (desktop + alerts), `menubar/` (MenuBar, menu types), `menus.ts` (system menus as data), Clock, Announcer (`announce()`), `windows/` (store, geometry, Window, WindowLayer), DesktopIcons + `desktopStore`, IconView (desktop, Files, Trash; drop target and drag-out), `trash.ts` (Trash icon, `moveToTrash`, `putAway`; D-036), `open.ts` (`openNode`: the only way to open a VNode), `persist.ts` (safe `storage` for Zustand `persist`; all keys start `mikeos:`; sanitise on load), `settings.ts` (visitor preferences shown in Control Panel; add a setting only with the feature it controls). Menus are data (`MenuDef`), not JSX.
+- `src/vfs/myFiles.ts` + `src/os/myItems.ts`: files and folders the visitor makes (D-044), saved in their browser (`mikeos:files`), merged into the tree by `src/vfs`. Create, rename, move and delete only through `myItems.ts`; `isMine(id)` tells them from Mike's content. Read a folder with `childrenOf()`, not `.children`, and subscribe to `useMyFiles`.
 - `src/apps/<id>/` one folder per app: `index.ts` (`defineApp`), `<Name>App.tsx` (default export), `<Name>App.module.css`. Apps render content only; `Window` owns chrome, except free-standing apps (`window.frame: 'none'`, D-035), which draw their own shape with `useWindowFrame()`. How-to: `docs/application-framework.md`. Open with `launch(appId, payload)`.
 - `src/pet/` the hidden virtual pet (D-040): not an app. Its egg is a desktop icon; once hatched, `DesktopPet` (lazy-loaded) roams the desktop above icons and below windows, with its poops, snacks and balls; its name, age and meters show on hover, on keyboard focus and in its menu. Dropping a desktop icon on it feeds it the icon (into the Trash).
 - `src/ui/` shared controls (Button, Checkbox, Slider, ListView, IconGrid, ScrollArea, Alert…). Apps use these, never one-off copies.
@@ -40,7 +41,7 @@ New project, separate from the Astro portfolio (`~/Documents/GitHub/website`). R
 - `content/` holds all content (Markdown + `fs.yaml` + images); guide: `docs/content.md`. `build/content-plugin.ts` validates it and emits `virtual:vfs` + lazy `virtual:doc/<id>` modules; read them via `src/vfs` (`desktop`, `findNode`, `pathTo`, `loadDoc`).
 - Node kinds: folder (→ Files), doc (→ Notes), app, link. Body headings start at `##`. `fs.yaml` `menu:` lists docs and links in the MDOS menu instead of on the desktop (the Read Me; D-039).
 - Music: `content/music/` (`music.yaml` + one `album.yaml` per album) → `virtual:music`, read only by the player (`src/apps/player/`).
-- Read-only for visitors. Required `alt` on every image. Don't invent facts, metrics or quotes; leave `TODO(mike):`.
+- Mike's content is read-only for visitors (their own files are separate, D-044). Required `alt` on every image. Don't invent facts, metrics or quotes; leave `TODO(mike):`.
 
 ## Public content only
 - All portfolio content is public; there is no NDA work (D-006). Still, this repo is public: if anything looks internal or unreleased, flag it and ask before committing.

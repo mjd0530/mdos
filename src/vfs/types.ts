@@ -48,7 +48,14 @@ export interface ImageNode extends NodeBase {
   description?: string;
 }
 
-export type VNode = FolderNode | DocNode | AppNode | LinkNode | ImageNode;
+/** A text file the visitor made (D-044, src/vfs/myFiles.ts); opens in the Text Editor.
+ *  Never comes from content/. */
+export interface TextNode extends NodeBase {
+  kind: 'text';
+}
+
+export type VNode =
+  FolderNode | DocNode | AppNode | LinkNode | ImageNode | TextNode;
 
 export interface CaseStudyMeta {
   client: string;
@@ -78,4 +85,5 @@ export const DEFAULT_ICONS: Record<VNode['kind'], IconName> = {
   app: 'computer',
   link: 'link',
   image: 'image',
+  text: 'document',
 };

@@ -7,6 +7,8 @@ export interface SystemActions {
   restart: () => void;
   launch: (appId: string) => void;
   openNode: (node: VNode) => void;
+  newItem: (kind: 'folder' | 'text') => void;
+  rename: () => void;
   closeWindow: () => void;
   nextWindow: () => void;
   cleanUp: () => void;
@@ -23,6 +25,8 @@ export interface SystemState {
   windowCount: number;
   /** Is a desktop icon (not the Trash) selected for File → Move to Trash? */
   canTrash: boolean;
+  /** Is it one the visitor made, so File → Rename works on it? */
+  canRename: boolean;
   /** Apps listed in the M menu, like System 7's Apple menu items. */
   markMenuApps: { id: string; name: string }[];
   /** Docs and links from content/fs.yaml `menu:`, listed under About MDOS. */
@@ -70,6 +74,19 @@ export function systemMenus(
       items: [
         {
           kind: 'command',
+          id: 'new-folder',
+          label: 'New Folder',
+          onSelect: () => actions.newItem('folder'),
+        },
+        {
+          kind: 'command',
+          id: 'new-text',
+          label: 'New Text File',
+          onSelect: () => actions.newItem('text'),
+        },
+        { kind: 'separator', id: 'sep0' },
+        {
+          kind: 'command',
           id: 'open',
           label: 'Open',
           shortcut: 'O',
@@ -93,6 +110,14 @@ export function systemMenus(
           onSelect: actions.nextWindow,
         },
         { kind: 'separator', id: 'sep2' },
+        {
+          kind: 'command',
+          id: 'rename',
+          label: 'Rename',
+          keyHint: { label: 'F2', aria: 'F2' },
+          disabled: !state.canRename,
+          onSelect: actions.rename,
+        },
         {
           kind: 'command',
           id: 'move-to-trash',
