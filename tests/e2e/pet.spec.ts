@@ -367,6 +367,7 @@ test('its details stay on screen at the edge of the desktop', async ({
 }, testInfo) => {
   test.skip(isPhone(testInfo), 'no hover on phones');
   // The longest details: a 16-letter name, grown up and a bit round.
+  // Saved when growing up took 72 hours, it's still grown up (D-042).
   await seedPet(page, 0, 80, {
     name: 'WWWWWWWWWWWWWWWW',
     growth: 72,

@@ -45,14 +45,16 @@ export interface Pet {
   weight: number;
 }
 
-/** It hatches a baby, is a kid after a day well fed and grown up after three. A pet that
+/** It hatches a baby, is a kid after a day well fed and grown up after six. A pet that
  *  goes hungry doesn't grow until it's fed again. */
 export const STAGES = ['baby', 'kid', 'grown'] as const;
 export type Stage = (typeof STAGES)[number];
 export const GROW_AT: Record<Exclude<Stage, 'baby'>, number> = {
   kid: 24,
-  grown: 72,
+  grown: 144,
 };
+/** Pets saved before D-042 were grown up at this many hours. */
+const OLD_GROWN = 72;
 export const STAGE_LABEL: Record<Stage, string> = {
   baby: 'Baby',
   kid: 'Kid',
@@ -376,6 +378,19 @@ export function ageText(pet: Pet, now: number): string {
 
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
+
+/** A pet saved before growing up took six days (D-042): one that's already grown up stays
+ *  grown up. Younger ones carry on from where they were. */
+export function keepGrown(value: unknown): unknown {
+  if (!value || typeof value !== 'object') return value;
+  const { growth, born, updated } = value as Record<string, unknown>;
+  const hours = isNumber(growth)
+    ? growth
+    : isNumber(born) && isNumber(updated)
+      ? (updated - born) / HOUR
+      : 0;
+  return hours >= OLD_GROWN ? { ...value, growth: GROW_AT.grown } : value;
+}
 
 /** A saved pet, if it's well formed; anything else is dropped. */
 export function sanitizePet(value: unknown): Pet | null {
