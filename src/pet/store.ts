@@ -9,6 +9,7 @@ import {
   cleanName,
   cleanUp,
   hatch,
+  keepGrown,
   MINUTE,
   rollEgg,
   sanitizePet,
@@ -304,8 +305,13 @@ export const usePet = create<PetState>()(
     }),
     {
       name: KEY,
-      version: 1,
+      version: 2,
       storage,
+      // Version 1: grown up after three days, not six.
+      migrate: (saved, version) => {
+        const s = (saved ?? {}) as Record<string, unknown>;
+        return version < 2 ? { ...s, pet: keepGrown(s.pet) } : s;
+      },
       partialize: (state) => ({
         pet: state.pet,
         eggAt: state.eggAt,

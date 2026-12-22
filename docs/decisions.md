@@ -327,7 +327,7 @@ Mike asked for a small, original virtual pet in the spirit of 90s handheld pets,
 
 - **Discovery:** an **Egg** icon sits beside the Trash from the first visit. Until it hatches, its colour (six shell colours and patterns) and the creature inside (alien, blob or dinosaur) are rolled again on every visit; once it hatches, the pet is kept. Opening the egg (double-click, Enter, or one tap on phones) plays a short hatch where the egg was, and the pet steps out. Names are picked at random per species and can be changed (Rename…). The egg can go in the Trash like any icon (Put Away brings it back, also after a reload). Empty Trash throws it out for good, the one thing it really empties, with no scolding alert unless Mike's things are in there too. A new egg turns up two minutes later, or on the next visit.
 - **On the desktop:** the pet (`DesktopPet`; its size grows with it, see D-041) roams anywhere on the desktop, above the icons and below the windows: short strolls and the odd long trek, pauses and a bob, at a pace that suits its mood (bouncy when happy, a shuffle when hungry, bored or unwell). It stays put asleep (Zzz) when tired. It stops while a pointer moves over it or it has keyboard focus, so it's easy to catch. Actions play out on it (munching, a heart, a hopping ball, a nap) with a short caption beside it ("Yum!"). On phones it walks a strip of ground under the launcher grid instead, so it never covers a tap.
-- **Meters, out of the way:** nothing floats over the pet. Hovering over it (or focusing it from the keyboard) shows a small white card above its head with the five meters, each a 7×7 coloured icon (apple, heart, bolt, shower, red cross; D-041), its name and a short bar; a low meter's icon blinks. The same list heads its menu. For screen readers the pet is a real button named for it, its size and its mood ("Pebble the young dinosaur, hungry"), described by all five values in words.
+- **Meters, out of the way:** nothing floats over the pet. Hovering over it (or focusing it from the keyboard) shows a small white card above its head with its name, stage and age ("Pebble, Kid, 2 days old"; asked for by Bubba, 2026-12-22) over the five meters, each a 7×7 coloured icon (apple, heart, bolt, shower, red cross; D-041), its name and a short bar; a low meter's icon blinks. The card slides sideways to stay on screen near an edge. The same details head its menu, which is how touch screens, with no hover, show them: one tap. For screen readers the pet is a real button named for it, its size and its mood ("Pebble the young dinosaur, hungry"), described by all five values in words.
 - **Its menu:** clicking the pet (or Enter, right-click, long-press, Shift+F10) opens a menu: the meters, then Feed, Pet, Play, Sleep (each with the icon of the meter it fills; Play has the ball), Clean Up (when there are poops), Turn Sound Off/On, Rename… (a tiny form over its head) and Say goodbye…. Results are announced. Menu icons come from `ContextMenu`'s optional `icon` and `header`.
 - **Meters:** Hunger, Happiness, Energy, Hygiene and Health, 0–100. They drain in real time from saved timestamps, also while the tab is closed (`src/pet/model.ts`, simulated in 10-minute steps): Hunger −4/h, Happiness −3/h, Energy −3/h (it naps and recovers +25/h when Energy runs out). Health falls 1/h for each of Hunger and Happiness under 20 (and 0.25/h while Hygiene is under 20) and heals 2/h while Hunger, Happiness and Energy are 50 or more. A full pet left alone lasts about three days; a visit a day keeps it well.
 - **Poops and Hygiene:** the first poop comes about 10 minutes after hatching, then one every 3 hours, or 15 minutes after a meal; at most 4, also while the tab is closed. They lie on the desktop beside where it was (positions saved). Hygiene falls 2/h for each poop and recovers 10/h once they're gone; each poop cleaned up gives +20. Drag a poop onto the Trash (it lights up), press Delete on it, tap it on a phone, or choose Clean Up from the pet's menu.
@@ -347,17 +347,26 @@ _2026-12-20 · Proposed (Bubba asked whether the pet grows)_
 
 The pet used to stay the same 48px sprite for life, with only an age in days. Now it grows, and how it's fed shows.
 
-- **Three sizes:** it hatches a **baby** (32px: the size it was inside its egg), is a **kid** (48px) after 24 hours well fed and **grown up** (64px) after 72. It's the same drawing at 2, 3 and 4 screen pixels per art pixel, so it stays crisp.
-- **Only if it's fed:** growth counts hours with Hunger at 50 or more (`growth` in `src/pet/model.ts`), so a pet left hungry stays small until it's fed again. A visit or two a day grows it up in about three days. It never shrinks back.
+- **Three sizes:** it hatches a **baby** (32px: the size it was inside its egg), is a **kid** (48px) after 24 hours well fed and **grown up** (64px) after 72 (now 144, D-042). It's the same drawing at 2, 3 and 4 screen pixels per art pixel, so it stays crisp.
+- **Only if it's fed:** growth counts hours with Hunger at 50 or more (`growth` in `src/pet/model.ts`), so a pet left hungry stays small until it's fed again. A visit or two a day grows it up in about six days. It never shrinks back.
 - **Overfeeding:** Feed (or a snack, or an eaten desktop icon) when Hunger is already 90 or more is no longer refused: it eats it, says "Stuffed!", loses 2 Health and gains 20 `weight`. At 40 or more it's visibly round (`fatten` in `src/assets/pet/art.ts`: two art pixels wider round the middle and one lower at the tummy, outline kept shut). Weight wears off at 2 an hour and 5 a game, so a binge shows for most of a day.
 - **Saying so:** its menu opens with its name, stage and age ("Chomp, Kid, 2 days old", plus "a bit round"), and its accessible name and description say it too.
 - **Older saved pets** count as grown as their age (hours since hatching) and start at no extra weight.
 - **Meter icons** are 7×7 now, with an outline each: apple (Hunger), heart (Happiness), bolt (Energy), shower (Hygiene, was a drop) and a red cross (Health, was a green plus); the Health bar is red to match.
 
+## D-042 Growing up takes six days
+_2026-12-22 · Accepted (Bubba)_
+
+Bubba remembered a Tamagotchi taking a long time to grow up. The 1996 original reached adult at age 6, roughly a day per year, so three days felt quick.
+
+- **Timing:** still a kid after 24 hours well fed, so there's a change to see early on, but grown up after 144 (was 72). Hungry hours still don't count.
+- **Already grown up:** a saved pet that had reached 72 hours stays grown up (`keepGrown` in `src/pet/model.ts`; `mikeos:pet` is now version 2). Younger pets carry on from the hours they have.
+- **Tradeoff:** fewer casual visitors will see a grown-up pet.
+
 ## D-044 Visitors can make their own files and folders
 _2026-12-22 · Accepted (Bubba asked for it and agreed the plan)_
 
-Right-click the desktop and make a folder or a plain text file, name it, write in it, drag it around. It makes MDOS feel like a computer you use, not just look at. (D-042 and D-043 are taken by work not merged yet.)
+Right-click the desktop and make a folder or a plain text file, name it, write in it, drag it around. It makes MDOS feel like a computer you use, not just look at.
 
 - **Only in this browser:** items live in `localStorage` (`mikeos:files`), never on a server; the editor says "Saved in this browser only", and says so if saving fails. No rich text, uploads or sharing. Up to 50 items and 20,000 characters a file, well inside the browser's limit; at 50, "The disk is full".
 - **Making:** right-click (or press and hold) an empty spot, File → New Folder / New Text File, or New in a folder's window. The name is ready to type over straight away.

@@ -76,8 +76,10 @@ const spriteSize = (scale: number, fat: boolean) => ({
 });
 /** The tiny meters above its head. */
 const HUD_H = 30;
-/** The meters card with its labels showing (it grows upward). */
-const LABELLED_HUD_H = 100;
+/** Room above its head for the details card at its tallest (a long name, a bit round). */
+const CARD_H = 168;
+/** The details card's width: `.card` takes it from here, to keep it on screen. */
+const CARD_W = 176;
 const EDGE = 8;
 const LONG_PRESS_MS = 550;
 const DRAG_SLOP = 4;
@@ -213,7 +215,7 @@ export default function DesktopPet() {
   const [menu, setMenu] = useState<Point | null>(null);
   /** It stops for a pointer over it or keyboard focus on it, so it's easy to catch. */
   const [attended, setAttended] = useState(false);
-  /** Names beside the meters while a pointer is over it, or it has keyboard focus. */
+  /** The details card shows while a pointer is over it, or it has keyboard focus. */
   const [labels, setLabels] = useState(false);
   const [hatchFrame, setHatchFrame] = useState<number | null>(null);
   const [farewell, setFarewell] = useState<{
@@ -226,8 +228,8 @@ export default function DesktopPet() {
   const bounds = {
     minX: EDGE + W / 2,
     maxX: Math.max(EDGE + W / 2, size.w - EDGE - W / 2),
-    // Room for the meters card even with its labels showing.
-    minY: phone ? size.h - EDGE : EDGE + LABELLED_HUD_H + H,
+    // Room for the details card.
+    minY: phone ? size.h - EDGE : EDGE + CARD_H + H,
     maxY: Math.max(EDGE + HUD_H + H, size.h - EDGE),
   };
   const clamp = useCallback(
@@ -824,6 +826,15 @@ export default function DesktopPet() {
       ? { x: at.x - W / 2, y: at.y - H - HUD_H }
       : null;
 
+  // The details card is centred over its head, but slides along to stay on screen.
+  const cardLeft = corner
+    ? Math.max(
+        EDGE,
+        Math.min(size.w - EDGE - CARD_W, corner.x + (W - CARD_W) / 2),
+      ) - corner.x
+    : 0;
+  const walking = walkMs > 0 && !reduced && !lifted;
+
   return (
     <>
       <div
@@ -844,13 +855,25 @@ export default function DesktopPet() {
               top: corner.y,
               ['--pet-w' as string]: `${W}px`,
               ['--pet-h' as string]: `${H}px`,
-              transition:
-                walkMs > 0 && !reduced && !lifted
-                  ? `left ${walkMs}ms linear, top ${walkMs}ms linear`
-                  : 'none',
+              transition: walking
+                ? `left ${walkMs}ms linear, top ${walkMs}ms linear`
+                : 'none',
             }}
           >
-            <Meters pet={pet} color={color} shown={labels && !menu} />
+            <span className={styles.hud} aria-hidden="true">
+              {labels && !menu && !renaming && (
+                <span
+                  className={styles.card}
+                  style={{
+                    left: cardLeft,
+                    width: CARD_W,
+                    transition: walking ? `left ${walkMs}ms linear` : 'none',
+                  }}
+                >
+                  <Details pet={pet} color={color} />
+                </span>
+              )}
+            </span>
             <button
               ref={petRef}
               data-desktop-pet
@@ -1000,15 +1023,7 @@ export default function DesktopPet() {
           y={menu.y}
           label={pet.name}
           headerBeside
-          header={
-            <>
-              <span className={styles.life}>
-                {pet.name}, {lifeText(pet, Date.now())}
-                {fat ? ', a bit round' : ''}
-              </span>
-              <Meters pet={pet} color={color} shown inline />
-            </>
-          }
+          header={<Details pet={pet} color={color} />}
           onClose={() => setMenu(null)}
           items={[
             ...ACTIONS.map((action) => ({
@@ -1075,22 +1090,24 @@ function MenuIcon({
   );
 }
 
-/** Four tiny icons and bars over its head. Decorative: the pet's description reads them. */
-function Meters({
-  pet,
-  color,
-  shown,
-  inline = false,
-}: {
-  pet: Pet;
-  color: boolean;
-  /** Over its head they show only while a pointer is over it (or it has focus). */
-  shown: boolean;
-  /** In its menu, rather than floating over its head. */
-  inline?: boolean;
-}) {
-  const list = (
-    <span className={inline ? styles.menuMeters : styles.meters}>
+/** Its name, stage and age, then its meters: on the card over its head and at the top of
+ *  its menu. */
+function Details({ pet, color }: { pet: Pet; color: boolean }) {
+  return (
+    <>
+      <span className={styles.life}>
+        {pet.name}, {lifeText(pet, pet.updated)}
+        {isFat(pet) ? ', a bit round' : ''}
+      </span>
+      <Meters pet={pet} color={color} />
+    </>
+  );
+}
+
+/** An icon, a name and a short bar for each meter. */
+function Meters({ pet, color }: { pet: Pet; color: boolean }) {
+  return (
+    <span className={styles.meters}>
       {METERS.map((meter) => {
         const value = Math.round(pet[meter]);
         return (
@@ -1111,12 +1128,6 @@ function Meters({
           </span>
         );
       })}
-    </span>
-  );
-  if (inline) return list;
-  return (
-    <span className={styles.hud} aria-hidden="true">
-      {shown && list}
     </span>
   );
 }

@@ -10,6 +10,7 @@ import {
   GROW_AT,
   hatch,
   isFat,
+  keepGrown,
   lifeText,
   MINUTE,
   moodOf,
@@ -221,6 +222,17 @@ describe('sanitizePet', () => {
     expect(stageOf(sanitizePet(saved)!)).toBe('kid');
   });
 
+  it('keeps a pet grown up if it was before growing up took six days', () => {
+    const stage = (saved: unknown) => stageOf(sanitizePet(keepGrown(saved))!);
+    expect(stage(newPet({ growth: 72 }))).toBe('grown');
+    expect(stage(newPet({ growth: 71 }))).toBe('kid');
+    // Saved before growth was: as grown as its age.
+    const { growth: _g, ...old } = newPet();
+    expect(stage({ ...old, updated: T0 + 80 * HOUR })).toBe('grown');
+    expect(stage({ ...old, updated: T0 + 30 * HOUR })).toBe('kid');
+    expect(keepGrown(null)).toBeNull();
+  });
+
   it('drops anything malformed', () => {
     expect(sanitizePet(null)).toBeNull();
     expect(sanitizePet({ ...newPet(), species: 'dragon' })).toBeNull();
@@ -242,14 +254,15 @@ function look(pet: Pet, hours: number, every: number, feeds = 1): Pet {
 }
 
 describe('growing up', () => {
-  it('hatches a baby, is a kid after a day well fed and grown up after three', () => {
+  it('hatches a baby, is a kid after a day well fed and grown up after six', () => {
     const pet = newPet();
     expect(stageOf(pet)).toBe('baby');
     expect(stageOf(look(pet, 23, 4))).toBe('baby');
     expect(stageOf(look(pet, GROW_AT.kid + 4, 4))).toBe('kid');
     expect(stageOf(look(pet, GROW_AT.grown + 4, 4))).toBe('grown');
-    expect(lifeText(look(pet, 80, 4), T0 + 80 * HOUR)).toBe(
-      'Grown-up, 3 days old',
+    expect(lifeText(look(pet, 80, 4), T0 + 80 * HOUR)).toBe('Kid, 3 days old');
+    expect(lifeText(look(pet, 148, 4), T0 + 148 * HOUR)).toBe(
+      'Grown-up, 6 days old',
     );
   });
 
