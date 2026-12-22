@@ -213,6 +213,48 @@ test('two tabs: a change in one shows in the other', async ({
   await page.bringToFront();
   await make(page, 'Text File', 'Shared');
   await expect(icon(other, 'Shared')).toBeAttached();
+
+  // Thrown away here, it goes there too, and a save from that tab doesn't bring it back.
+  await page.keyboard.press('Delete');
+  await expect(icon(other, 'Shared')).toHaveCount(0);
+  await icon(other, 'Weather').focus();
+  await other.keyboard.press('Delete');
+  await page.reload();
+  await expect(icon(page, 'Weather')).toHaveCount(0);
+  await expect(icon(page, 'Shared')).toHaveCount(0);
+});
+
+test('a window left in a deleted folder has a way back', async ({ page }) => {
+  await make(page, 'Folder', 'Inner');
+  await make(page, 'Folder', 'Outer');
+  const menu = await menuFor(page, icon(page, 'Inner'), 'Inner');
+  await menu.getByRole('menuitem', { name: 'Move To…' }).click();
+  await page.getByRole('radio', { name: 'Outer' }).check();
+  await page.getByRole('button', { name: 'Move', exact: true }).click();
+  await icon(page, 'Outer').focus();
+  await page.keyboard.press('Enter');
+  const files = page.getByRole('dialog', { name: 'Outer' });
+  await files.getByRole('option', { name: 'Inner' }).focus();
+  await page.keyboard.press('Enter');
+  const inner = page.getByRole('dialog', { name: 'Inner' });
+  await expect(inner.getByText('This folder is empty.')).toBeVisible();
+
+  // Deleted in another tab.
+  await page.evaluate(() => {
+    const key = 'mikeos:files';
+    const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+    saved.state.items = saved.state.items.filter(
+      (item: { name: string }) => item.name !== 'Inner',
+    );
+    localStorage.setItem(key, JSON.stringify(saved));
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+  });
+  await page.getByRole('button', { name: 'Go to Desktop' }).click();
+  await expect(
+    page
+      .getByRole('dialog', { name: 'Desktop' })
+      .getByRole('option', { name: 'Outer' }),
+  ).toBeVisible();
 });
 
 test('touch: holding an empty spot opens the New menu', async ({

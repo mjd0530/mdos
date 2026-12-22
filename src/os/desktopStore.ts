@@ -49,6 +49,8 @@ export function sanitizeTrashed(
 
 const DESKTOP_IDS = new Set(desktop.children.map((node) => node.id));
 
+const DESKTOP_KEY = 'mikeos:desktop';
+
 export const useDesktop = create<DesktopState>()(
   persist(
     (set) => ({
@@ -84,7 +86,7 @@ export const useDesktop = create<DesktopState>()(
       restoreAll: () => set({ trashed: [] }),
     }),
     {
-      name: 'mikeos:desktop',
+      name: DESKTOP_KEY,
       version: 2,
       storage,
       // v1 had no Trash; merge below reads either shape.
@@ -112,6 +114,14 @@ export const useDesktop = create<DesktopState>()(
     },
   ),
 );
+
+// Another tab changed it: take its version, so this tab's next save can't bring back what was
+// thrown away there.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === DESKTOP_KEY) void useDesktop.persist.rehydrate();
+  });
+}
 
 // Files deleted for good (perhaps in another tab) can't still be in the Trash.
 useMyFiles.subscribe(({ items }) => {

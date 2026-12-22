@@ -15,6 +15,7 @@ import {
 } from '../../os/myItems';
 import { openNode } from '../../os/open';
 import { moveToTrash } from '../../os/trash';
+import { Button } from '../../ui/Button';
 import { ContextMenu, type ContextMenuItem } from '../../ui/ContextMenu';
 import { childrenOf, desktop, findNode, pathTo, type VNode } from '../../vfs';
 import { isMine, useMyFiles } from '../../vfs/myFiles';
@@ -122,9 +123,10 @@ export default function FilesApp({
 
   if (!folder || folder.kind !== 'folder') {
     return (
-      <p className={styles.empty} role="alert">
-        This folder no longer exists.
-      </p>
+      <div className={styles.empty}>
+        <p role="alert">This folder no longer exists.</p>
+        <Button onClick={() => go(desktop.id)}>Go to Desktop</Button>
+      </div>
     );
   }
 
