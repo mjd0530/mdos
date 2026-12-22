@@ -20,6 +20,7 @@ interface OpenState {
  * System 7 menu bar following the WAI-ARIA menubar pattern.
  * Mouse: press a title to open; drag to an item and release, or click title then item.
  * Keyboard: one Tab stop; ←/→ move between menus, ↓/↑/Enter/Space open, Esc closes.
+ * Assistive tech: a bare click (no pointer events, `detail` 0) opens and chooses too.
  */
 export function MenuBar({ menus, end }: MenuBarProps) {
   const [open, setOpen] = useState<OpenState | null>(null);
@@ -179,6 +180,11 @@ export function MenuBar({ menus, end }: MenuBarProps) {
                   if (isOpen) setOpen(null);
                   else openMenu(index, 'none');
                 }}
+                onClick={(event) => {
+                  if (event.detail !== 0) return; // a real press: onPointerDown did it
+                  if (isOpen) close(true);
+                  else openMenu(index, 'first');
+                }}
                 onPointerEnter={() => {
                   if (open && !isOpen) openMenu(index, 'none');
                 }}
@@ -227,6 +233,10 @@ export function MenuBar({ menus, end }: MenuBarProps) {
                           setOpen({ menu: index, item: null })
                         }
                         onPointerUp={() => activate(entry)}
+                        onClick={(event) => {
+                          // A real press already chose it on pointer up.
+                          if (event.detail === 0) activate(entry);
+                        }}
                       >
                         <span>{entry.label}</span>
                         {entry.shortcut && (
