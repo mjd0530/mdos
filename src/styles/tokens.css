@@ -16,6 +16,10 @@
   --color-surface: var(--color-white);
   --color-desktop: var(--color-white);
   --color-focus: var(--color-black);
+  /* A white edge either side of the focus ring, for things that sit on the desktop pattern
+     (or the player's dark wheel), where the ring's own colour can disappear. The spread
+     covers a 2px ring at a 2px offset, plus 2px outside it. */
+  --shadow-focus: 0 0 0 6px var(--color-white);
 
   /* Chrome and selection (D-031). The 1-bit values below reproduce the original look;
      [data-display='color'] swaps in System 7 colour. Highlight colours are set on :root

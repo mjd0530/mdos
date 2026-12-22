@@ -483,3 +483,85 @@ test('the egg can go in the Trash; emptying it throws the egg out and a new one 
   await page.clock.runFor(2 * 60 * 1000 + 500);
   await expect(icon(page, 'Egg')).toBeVisible();
 });
+
+test('its menu works from the keyboard alone', async ({ page }, testInfo) => {
+  test.skip(isPhone(testInfo), 'desktop keyboard');
+  await seedPet(page, 0);
+  await page.goto('./');
+  const pet = petOnDesktop(page, 'Pebble');
+  const menu = page.getByRole('menu', { name: 'Pebble' });
+  const item = (name: string) => menu.getByRole('menuitem', { name });
+
+  // Focus goes into the menu and stays there while the pet re-renders behind it.
+  await pet.focus();
+  await page.keyboard.press('Enter');
+  await expect(item('Feed')).toBeFocused();
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+  await expect(item('Feed')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(item('Pet')).toBeFocused();
+
+  // Esc closes it and gives focus back; Tab then moves on.
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(pet).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(pet).not.toBeFocused();
+
+  // And an item can be chosen.
+  await pet.focus();
+  await page.keyboard.press('Enter');
+  await expect(item('Feed')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Pebble munches the snack. Yum!')).toBeAttached();
+});
+
+test('its menu scrolls when the screen is too short for it', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'sets its own size');
+  await seedPet(page, 0);
+  await page.setViewportSize({ width: 320, height: 200 }); // 1280×800 at 400% zoom
+  await page.goto('./');
+  await petOnDesktop(page, 'Pebble').focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Pebble' });
+  const box = (await menu.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(200);
+  await page.keyboard.press('ArrowUp'); // round to the last item
+  const last = menu.getByRole('menuitem', { name: 'Say goodbye…' });
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 0.9 });
+});
+
+test('two open tabs share one pet', async ({ page, context }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'the same on every device');
+  await seedPet(page, 0, 40);
+  await page.goto('./');
+  const other = await context.newPage();
+  await other.emulateMedia({ reducedMotion: 'reduce' });
+  await other.goto('./');
+  await expect(petOnDesktop(other, 'Pebble')).toBeVisible();
+
+  // Fed in one, then petted in the other: both count, in both tabs.
+  await choose(page, 'Pebble', 'Feed');
+  await expect(await meters(other, 'Pebble')).toContainText('Hunger 70 of 100');
+  await choose(other, 'Pebble', 'Pet');
+  for (const tab of [page, other]) {
+    await expect(await meters(tab, 'Pebble')).toContainText(
+      'Hunger 70 of 100, well fed. Happiness 55 of 100',
+    );
+  }
+
+  // A goodbye in one is a goodbye in both, and no egg yet in either.
+  await choose(page, 'Pebble', 'Say goodbye…');
+  await page.getByRole('button', { name: 'Goodbye' }).click();
+  await expect(petOnDesktop(other, 'Pebble')).toHaveCount(0);
+  await expect(icon(other, 'Egg')).toHaveCount(0);
+});

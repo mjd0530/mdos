@@ -151,6 +151,13 @@
   outline-offset: -2px;
 }
 
+/* On the dark wheel and the coloured body the ring needs its white edge. */
+.pocket .grip:focus-visible,
+.pocket .wheelButton:focus-visible,
+.pocket .centre:focus-visible {
+  box-shadow: var(--shadow-focus);
+}
+
 /* ---------- Glass and screen ---------- */
 
 .bezel {

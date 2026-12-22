@@ -1,5 +1,11 @@
 import type { KeyboardEvent, ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import chrome from './chrome.module.css';
 import styles from './ContextMenu.module.css';
 
@@ -56,17 +62,20 @@ export function ContextMenu({
     });
   }, [x, y]);
 
+  // Once per opening, whatever `onClose` is: running this again on a re-render would hand
+  // focus back to the opener while the menu is still open.
+  const close = useEffectEvent(onClose);
   useEffect(() => {
     const opener = document.activeElement;
     const onPointerDown = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) onClose();
+      if (!ref.current?.contains(event.target as Node)) close();
     };
     document.addEventListener('pointerdown', onPointerDown, true);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown, true);
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, [onClose]);
+  }, []);
 
   useEffect(() => {
     if (active !== undefined) itemRefs.current[active]?.focus();

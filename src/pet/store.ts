@@ -119,6 +119,9 @@ interface PetState {
   removeTreat: (id: number) => void;
 }
 
+/** Reading what another tab saved, not starting a visit. */
+let syncing = false;
+
 let nextId = 1;
 const unit = (n: number) => Math.min(1, Math.max(0, n));
 
@@ -325,21 +328,31 @@ export const usePet = create<PetState>()(
         const departed = s.departed as Departed | null | undefined;
         const pet = sanitizePet(s.pet);
         const kept = Array.isArray(s.litter) ? (s.litter as unknown[]) : [];
-        const spots = kept.flatMap((spot) => {
+        const spots = kept.flatMap((spot, i) => {
           const { x, y } = (spot ?? {}) as Record<string, unknown>;
           return typeof x === 'number' &&
             typeof y === 'number' &&
             Number.isFinite(x) &&
             Number.isFinite(y)
-            ? [{ id: nextId++, x: unit(x), y: unit(y) }]
+            ? [
+                {
+                  // The same poop after a sync, so it keeps focus and any drag.
+                  id: current.litter[i]?.id ?? nextId++,
+                  x: unit(x),
+                  y: unit(y),
+                },
+              ]
             : [];
         });
         return {
           ...current,
           pet,
           litter: settle(spots, pet?.poops ?? 0, null),
-          // A new visit always has an egg waiting if there's no pet.
-          eggAt: null,
+          treats: pet ? current.treats : [],
+          // A new visit always has an egg waiting if there's no pet. Another tab's goodbye
+          // isn't a new visit: the egg turns up when it does there.
+          eggAt:
+            syncing && !pet && typeof s.eggAt === 'number' ? s.eggAt : null,
           // Still in the Trash until it's put away or emptied (only while there's no pet).
           eggTrashed: !pet && s.eggTrashed === true,
           sound: typeof s.sound === 'boolean' ? s.sound : true,
@@ -359,6 +372,22 @@ export const usePet = create<PetState>()(
     },
   ),
 );
+
+/** Take up what another tab saved, so two open tabs share one pet instead of each saving
+ *  over the other. Nothing saved (or storage is blocked): this tab's pet stands. */
+export function syncPet() {
+  if (!storage?.getItem(KEY)) return;
+  syncing = true;
+  try {
+    void usePet.persist.rehydrate();
+  } finally {
+    syncing = false;
+  }
+}
+
+/** Is this `storage` event another tab saving the pet? */
+export const isPetSave = (event: StorageEvent) =>
+  event.key === KEY && event.newValue !== null;
 
 /** Ask "Say goodbye to …?" (from the Trash or the pet's menu). */
 export function askGoodbye() {

@@ -67,6 +67,7 @@
 .item:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+  box-shadow: var(--shadow-focus);
 }
 
 /* Small to look at, but a 44px target on touch screens. */
@@ -104,6 +105,7 @@
 .pet:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+  box-shadow: var(--shadow-focus);
 }
 
 /* Bigger touch target on touch screens, centred on the sprite. */
