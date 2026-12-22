@@ -1,5 +1,5 @@
 /* The desktop pet (D-040): it roams the desktop above the icons and below the windows,
-   with tiny meters over its head. */
+   with its details on a card over its head when asked. */
 
 .layer {
   position: absolute;
@@ -125,9 +125,7 @@
   transform: scaleX(-1);
 }
 
-/* Tiny meters: an icon and a short bar each, two by two, on a white card so they never
-   sit on the desktop pattern. */
-/* Keeps the pet's place; the card grows upward from it when labels show. */
+/* Keeps the pet's place; the details card grows upward from it. */
 .hud {
   position: relative;
   width: var(--pet-w, 48px);
@@ -135,22 +133,20 @@
   pointer-events: none;
 }
 
-.meters {
+/* Its details over its head, on a white card so they never sit on the desktop pattern.
+   DesktopPet sets its width and where it sits. */
+.card {
   position: absolute;
   bottom: 4px;
-  left: 50%;
-  display: grid;
-  gap: 2px;
+  box-sizing: border-box;
   padding: 2px 6px;
   border: 1px solid var(--color-black);
   background: var(--color-white);
   color: var(--color-black);
   font-family: var(--font-system);
-  white-space: nowrap;
-  transform: translateX(-50%);
 }
 
-/* How grown up it is, over the meters in its menu. */
+/* Its name, how grown up it is and its age, over the meters. */
 .life {
   display: block;
   /* Wraps to the meters' width rather than widening the menu. */
@@ -158,16 +154,15 @@
   min-width: 100%;
   margin-bottom: 4px;
   line-height: 16px;
+  overflow-wrap: anywhere;
 }
 
-/* The same list at the top of its menu. */
-.menuMeters {
+.meters {
   display: grid;
   gap: 2px;
 }
 
-.meters .meter,
-.menuMeters .meter {
+.meters .meter {
   gap: 6px;
 }
 
@@ -359,7 +354,7 @@
 }
 
 /* What it says, beside its meters. Text sits on white, never on the pattern. */
-/* Beside its body, clear of the meters card above. */
+/* Beside its body, clear of the details card above. */
 .caption {
   position: absolute;
   top: 34px;

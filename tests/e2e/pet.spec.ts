@@ -320,27 +320,77 @@ test('poops go in the Trash: by Delete, by dragging, or with Clean Up', async ({
   await expect(page.getByText('All clean! Pebble feels fresh.')).toBeAttached();
 });
 
-test('meters show on hover and at the top of its menu', async ({
+test('its name, age and meters show on hover, on focus and in its menu', async ({
   page,
 }, testInfo) => {
-  test.skip(isPhone(testInfo), 'no hover on phones');
   await seedPet(page, 0);
   await page.goto('./');
   const pet = petOnDesktop(page, 'Pebble');
+  const life = page.getByText('Pebble, Kid, 2 days old', { exact: true });
+  const hygiene = page.getByText('Hygiene', { exact: true });
   await expect(pet).toBeVisible();
-  await expect(page.getByText('Hygiene', { exact: true })).toHaveCount(0);
-  await pet.hover();
-  await expect(page.getByText('Hygiene', { exact: true })).toBeVisible();
-  await page.mouse.move(2, 400);
-  await expect(page.getByText('Hygiene', { exact: true })).toHaveCount(0);
+  await expect(life).toHaveCount(0);
+  await expect(hygiene).toHaveCount(0);
 
+  // Phones have no hover: one tap opens the menu, which starts with the same details.
+  if (isPhone(testInfo)) {
+    await pet.tap();
+    const menu = page.getByRole('menu', { name: 'Pebble' });
+    await expect(menu).toBeVisible();
+    await expect(life).toBeVisible();
+    await expect(hygiene).toBeVisible();
+    return;
+  }
+
+  await pet.hover();
+  await expect(life).toBeVisible();
+  await expect(hygiene).toBeVisible();
+  await page.mouse.move(2, 400);
+  await expect(life).toHaveCount(0);
+  await expect(hygiene).toHaveCount(0);
+
+  await page.keyboard.press('Tab'); // the next focus counts as the keyboard's
   await pet.focus();
+  await expect(life).toBeVisible();
   await page.keyboard.press('Enter');
   const menu = page.getByRole('menu', { name: 'Pebble' });
   await expect(menu.getByText('Hunger', { exact: true })).toBeVisible();
+  // Only the menu's copy now.
+  await expect(life).toHaveCount(1);
   expect(
     (await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations,
   ).toEqual([]);
+});
+
+test('its details stay on screen at the edge of the desktop', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(testInfo), 'no hover on phones');
+  // The longest details: a 16-letter name, grown up and a bit round.
+  await seedPet(page, 0, 80, {
+    name: 'WWWWWWWWWWWWWWWW',
+    growth: 72,
+    weight: 100,
+  });
+  await page.goto('./');
+  const pet = petOnDesktop(page, 'WWWWWWWWWWWWWWWW');
+  const size = page.viewportSize()!;
+  for (const x of [4, size.width - 4]) {
+    const from = (await pet.boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, 30, { steps: 8 });
+    await page.mouse.up();
+    await page.mouse.move(size.width / 2, size.height - 10);
+    await pet.hover();
+    const life = page.getByText(/^WWWWWWWWWWWWWWWW, Grown-up/);
+    await expect(life).toBeVisible();
+    const box = (await life.boundingBox())!;
+    const bar = (await page.getByRole('menubar').boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  }
 });
 
 test('a snack turns up and the pet eats it', async ({ page }, testInfo) => {
