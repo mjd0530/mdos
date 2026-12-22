@@ -565,3 +565,25 @@ test('two open tabs share one pet', async ({ page, context }, testInfo) => {
   await expect(petOnDesktop(other, 'Pebble')).toHaveCount(0);
   await expect(icon(other, 'Egg')).toHaveCount(0);
 });
+
+test('a poop cleaned in another tab leaves focus on the right one', async ({
+  page,
+  context,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'the same on every device');
+  await seedPet(page, 0, 80, { poops: 3, hygiene: 40, digest: 3 });
+  await page.goto('./');
+  const other = await context.newPage();
+  await other.goto('./');
+  const poops = page.getByRole('button', { name: 'Poop' });
+  const focusedX = () =>
+    page.evaluate(() => document.activeElement?.getBoundingClientRect().x);
+
+  await poops.nth(1).focus();
+  const before = await focusedX();
+  await other.getByRole('button', { name: 'Poop' }).first().focus();
+  await other.keyboard.press('Delete');
+  await expect(poops).toHaveCount(2);
+  await expect(poops.first()).toBeFocused();
+  expect(await focusedX()).toBe(before);
+});

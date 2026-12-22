@@ -328,20 +328,20 @@ export const usePet = create<PetState>()(
         const departed = s.departed as Departed | null | undefined;
         const pet = sanitizePet(s.pet);
         const kept = Array.isArray(s.litter) ? (s.litter as unknown[]) : [];
-        const spots = kept.flatMap((spot, i) => {
+        // The same poop after a sync keeps its id, and with it focus and any drag. Matched by
+        // where it is: another tab may have cleaned up an earlier one.
+        const known = [...current.litter];
+        const idAt = (x: number, y: number) => {
+          const i = known.findIndex((p) => p.x === x && p.y === y);
+          return i < 0 ? nextId++ : known.splice(i, 1)[0]!.id;
+        };
+        const spots = kept.flatMap((spot) => {
           const { x, y } = (spot ?? {}) as Record<string, unknown>;
           return typeof x === 'number' &&
             typeof y === 'number' &&
             Number.isFinite(x) &&
             Number.isFinite(y)
-            ? [
-                {
-                  // The same poop after a sync, so it keeps focus and any drag.
-                  id: current.litter[i]?.id ?? nextId++,
-                  x: unit(x),
-                  y: unit(y),
-                },
-              ]
+            ? [{ id: idAt(unit(x), unit(y)), x: unit(x), y: unit(y) }]
             : [];
         });
         return {
