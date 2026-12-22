@@ -4,6 +4,13 @@ import { createJSONStorage, type StateStorage } from 'zustand/middleware';
  *  "mikeos:" spelling on purpose: renaming it would wipe returning visitors' settings (D-030). */
 export const STORAGE_PREFIX = 'mikeos:';
 
+/** Keys whose latest save didn't work. */
+const unsaved = new Set<string>();
+
+/** Did the last save of this key fail? The Text Editor says so, since text matters more
+ *  than where an icon sits (D-044). */
+export const saveFailed = (key: string) => unsaved.has(key);
+
 // localStorage can be missing or throw (private windows, blocked site data). Saving is a
 // convenience, so failures are silent and the app runs on defaults.
 const safeLocalStorage: StateStorage = {
@@ -17,8 +24,10 @@ const safeLocalStorage: StateStorage = {
   setItem: (key, value) => {
     try {
       window.localStorage.setItem(key, value);
+      unsaved.delete(key);
     } catch {
       /* storage full or blocked: keep running */
+      unsaved.add(key);
     }
   },
   removeItem: (key) => {

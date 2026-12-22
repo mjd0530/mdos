@@ -27,7 +27,8 @@
   line-height: 16px;
 }
 
-.item[aria-selected='true'] .label {
+.item[aria-selected='true'] .label,
+.item[data-highlighted] .label {
   background: var(--color-highlight);
   color: var(--color-highlight-text);
 }
@@ -168,4 +169,31 @@
   height: 11px;
   background: var(--art-new-tab) center / 11px 11px no-repeat;
   image-rendering: pixelated;
+}
+
+/* ---------- Renaming: a field laid over the icon's label (RenameField) ---------- */
+
+.rename {
+  position: fixed;
+  z-index: 1500; /* over windows, under menus */
+  height: 22px;
+  margin: 0;
+  padding: 0 4px;
+  border: 1px solid var(--color-black);
+  border-radius: 0;
+  background: var(--color-white);
+  color: var(--color-black);
+  font: inherit;
+  text-align: center;
+}
+
+.rename:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+@media (pointer: coarse) {
+  .rename {
+    height: 44px;
+  }
 }

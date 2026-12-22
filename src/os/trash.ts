@@ -1,9 +1,17 @@
 import { create } from 'zustand';
 import { eggNode, isEggIcon } from '../pet/desktop';
 import { usePet } from '../pet/store';
-import type { AppNode, VNode } from '../vfs';
+import { findNode, type AppNode, type VNode } from '../vfs';
+import { DESKTOP_ID, isMine } from '../vfs/myFiles';
 import { announce } from './announce';
 import { TRASH_ID, useDesktop } from './desktopStore';
+import {
+  deleteItems,
+  isTrashed,
+  moveItem,
+  parentOfItem,
+  useItemDialog,
+} from './myItems';
 import { playSound } from './sounds';
 
 // The Trash (D-036): a desktop icon, not a content item. Opening it launches the trash app.
@@ -26,12 +34,17 @@ export function moveToTrash(node: VNode) {
 }
 
 /** Empty Trash never empties Mike's things: it opens an error alert (shown by the shell,
- *  OS.tsx). The pet's egg is the one thing it does throw away; a new egg turns up later. */
+ *  OS.tsx). It does throw away the pet's egg (a new one turns up later) and, once the
+ *  visitor says yes, the files and folders they made (D-044). */
 export const useEmptyTrashAlert = create<{ open: boolean }>(() => ({
   open: false,
 }));
 
 export function emptyTrash() {
+  if (useDesktop.getState().trashed.some(isMine)) {
+    useItemDialog.setState({ open: 'empty', id: null });
+    return;
+  }
   const egg = usePet.getState().eggTrashed;
   if (egg) usePet.getState().throwAwayEgg();
   if (!egg || useDesktop.getState().trashed.length > 0) {
@@ -42,17 +55,59 @@ export function emptyTrash() {
   announce('The Trash is empty. A new egg will turn up soon.');
 }
 
+/** The visitor said yes: their own trashed items go for good, and the egg with them. */
+export function emptyMine() {
+  const mine = useDesktop.getState().trashed.filter(isMine);
+  deleteItems(mine);
+  if (usePet.getState().eggTrashed) usePet.getState().throwAwayEgg();
+  playSound('trash');
+  announce(
+    mine.length === 1 ? '1 item deleted' : `${mine.length} items deleted`,
+  );
+}
+
 /** The egg, if it's the selected desktop icon (it isn't in the content tree). */
 export const selectedEgg = (id: string | null) =>
   isEggIcon(id) && !usePet.getState().pet ? eggNode() : undefined;
 
-/** Take something out of the Trash, back to its old spot or to `at` on the desktop. */
-export function putAway(node: VNode, at?: { x: number; y: number }) {
+/** Take something out of the Trash: back to its old spot, to `at` on the desktop, or (the
+ *  visitor's own items) into the folder it was dropped on. */
+export function putAway(
+  node: VNode,
+  at?: { x: number; y: number },
+  folderId?: string,
+) {
+  if (isMine(node.id)) {
+    putMineAway(node, at, folderId);
+    return;
+  }
   if (isEggIcon(node.id)) usePet.getState().putEggAway();
   useDesktop.getState().putAway(node.id, at);
   useDesktop.getState().select(node.id);
   playSound('putAway');
   announce(`${node.name} put back on the desktop`);
+}
+
+function putMineAway(
+  node: VNode,
+  at?: { x: number; y: number },
+  folderId?: string,
+) {
+  useDesktop.getState().putAway(node.id);
+  const home = parentOfItem(node.id) ?? DESKTOP_ID;
+  // Its old folder may be in the Trash itself by now: the desktop is always there.
+  const to =
+    folderId ??
+    (at || (home !== DESKTOP_ID && isTrashed(home)) ? DESKTOP_ID : home);
+  if (to !== home || at) moveItem(node.id, to, at);
+  if (to === DESKTOP_ID) useDesktop.getState().select(node.id);
+  if (to !== home) return; // the move made its own sound and announcement
+  playSound('putAway');
+  announce(
+    to === DESKTOP_ID
+      ? `${node.name} put back on the desktop`
+      : `${node.name} put back in ${findNode(to)?.name ?? 'its folder'}`,
+  );
 }
 
 /**

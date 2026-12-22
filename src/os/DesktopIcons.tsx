@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
-import { desktop, type VNode } from '../vfs';
+import { childrenOf, desktop, findNode, type VNode } from '../vfs';
+import { DESKTOP_ID, isMine, useMyFiles } from '../vfs/myFiles';
 import {
   besideTrashPosition,
   clampPosition,
@@ -11,6 +12,17 @@ import {
   type Point,
 } from './desktopStore';
 import { IconView } from './IconView';
+import {
+  canMoveTo,
+  createItem,
+  dropPlaceAt,
+  moveItem,
+  newItemEntries,
+  renameItem,
+  slotPosition,
+  useDesktopRename,
+  useItemDialog,
+} from './myItems';
 import { openNode } from './open';
 import {
   emptyTrash,
@@ -38,7 +50,8 @@ import { usePet } from '../pet/store';
 /** Where each content item sits in content/fs.yaml, so icons keep their slots. */
 const ORDER = new Map(desktop.children.map((node, index) => [node.id, index]));
 
-/** The icons on the desktop, from content/fs.yaml, plus the pet's egg and the Trash. */
+/** The icons on the desktop: content/fs.yaml, then the visitor's own files and folders
+ *  (D-044), the pet's egg and the Trash. */
 export function DesktopIcons() {
   usePetClock();
   const eggIcon = useEggIcon();
@@ -53,15 +66,19 @@ export function DesktopIcons() {
   const [menu, setMenu] = useState<{ node: VNode | null; at: Point } | null>(
     null,
   );
+  const myItems = useMyFiles((s) => s.items);
+  const renamingId = useDesktopRename((s) => s.id);
   const closeMenu = useCallback(() => setMenu(null), []);
 
   const nodes = useMemo(
     () => [
-      ...desktop.children.filter((node) => !trashed.includes(node.id)),
+      ...childrenOf(desktop).filter((node) => !trashed.includes(node.id)),
       ...(eggIcon ? [eggIcon] : []),
       trashed.length > 0 || eggTrashed ? TRASH_FULL : TRASH,
     ],
-    [trashed, eggIcon, eggTrashed],
+    // childrenOf reads the visitor's items from their store.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [trashed, eggIcon, eggTrashed, myItems],
   );
 
   const positionOf = (node: VNode) => {
@@ -69,6 +86,8 @@ export function DesktopIcons() {
     if (saved) return clampPosition(saved, bounds);
     if (node.id === TRASH_ID) return trashPosition(bounds);
     if (isEggIcon(node.id)) return besideTrashPosition(bounds);
+    const mine = myItems.find((item) => item.id === node.id);
+    if (mine) return slotPosition(mine.slot, bounds);
     return defaultPosition(ORDER.get(node.id) ?? 0, bounds);
   };
 
@@ -77,10 +96,30 @@ export function DesktopIcons() {
   // The egg can go in the Trash too; emptying the Trash throws it out for a new one.
   const trash = (node: VNode) => moveToTrash(node);
 
-  const menuItems = (node: VNode | null): ContextMenuItem[] => {
+  /** Make something where the desktop was right-clicked, ready to be named. */
+  const make = (kind: 'folder' | 'text', client: Point) => {
+    const r = document.querySelector('main')?.getBoundingClientRect();
+    const at =
+      phone || !r
+        ? undefined
+        : clampPosition(
+            { x: client.x - r.left - 44, y: client.y - r.top - 20 },
+            bounds,
+          );
+    const id = createItem(kind, DESKTOP_ID, at);
+    if (id) useDesktopRename.setState({ id });
+  };
+
+  const menuItems = (node: VNode | null, at: Point): ContextMenuItem[] => {
     if (!node) {
       return [
-        { id: 'clean-up', label: 'Clean Up Desktop', onSelect: cleanUp },
+        ...newItemEntries((kind) => make(kind, at)),
+        {
+          id: 'clean-up',
+          label: 'Clean Up Desktop',
+          startsGroup: true,
+          onSelect: cleanUp,
+        },
         {
           id: 'next-pattern',
           label: 'Next Desktop Pattern',
@@ -112,6 +151,21 @@ export function DesktopIcons() {
     }
     return [
       openItem,
+      ...(isMine(node.id)
+        ? [
+            {
+              id: 'rename',
+              label: 'Rename',
+              onSelect: () => useDesktopRename.setState({ id: node.id }),
+            },
+            {
+              id: 'move',
+              label: 'Move To…',
+              onSelect: () =>
+                useItemDialog.setState({ open: 'move', id: node.id }),
+            },
+          ]
+        : []),
       {
         id: 'trash',
         label: 'Move to Trash',
@@ -140,25 +194,44 @@ export function DesktopIcons() {
         nodes={nodes}
         positionOf={phone ? undefined : positionOf}
         onMove={phone ? undefined : place}
-        dropTargetId={TRASH_ID}
-        dropTargetHighlighted={windowOverTrash}
-        // Dropped on the pet: it eats it (into the Trash), or says it's full.
-        onDropAt={(id, at) => {
-          if (!petName || !isOverPet(at.x, at.y)) return false;
-          const node = desktop.children.find((n) => n.id === id);
-          if (node) feedToPet(node);
+        canDropOn={(id, targetId) =>
+          targetId === TRASH_ID ? id !== TRASH_ID : canMoveTo(id, targetId)
+        }
+        highlightedId={windowOverTrash ? TRASH_ID : null}
+        onDropAt={(id, at, origin) => {
+          // Dropped on the pet: it eats it (into the Trash), or says it's full.
+          if (petName && isOverPet(at.x, at.y)) {
+            const node = findNode(id);
+            if (node) feedToPet(node);
+            place(id, origin);
+            return true;
+          }
+          // Dropped on an open folder's window: in it goes.
+          const drop = isMine(id) ? dropPlaceAt(at, id) : null;
+          if (drop?.kind !== 'folder' || drop.id === DESKTOP_ID) return false;
+          moveItem(id, drop.id);
           return true;
         }}
-        onDropOnTarget={(id, origin) => {
-          const node = isEggIcon(id)
-            ? eggIcon
-            : desktop.children.find((n) => n.id === id);
+        onDropOn={(id, targetId, origin) => {
+          if (targetId !== TRASH_ID) {
+            moveItem(id, targetId);
+            return;
+          }
+          const node = isEggIcon(id) ? eggIcon : findNode(id);
           if (!node) return;
           // Put Away brings it back to where the drag started.
           place(id, origin);
           moveToTrash(node);
         }}
         onDelete={trash}
+        renamingId={renamingId}
+        onRenameStart={(node) => {
+          if (isMine(node.id)) useDesktopRename.setState({ id: node.id });
+        }}
+        onRename={(id, name) => {
+          useDesktopRename.setState({ id: null });
+          if (name !== null) renameItem(id, name);
+        }}
         selectedId={selectedId}
         onSelect={select}
         onOpen={open}
@@ -170,7 +243,7 @@ export function DesktopIcons() {
           y={menu.at.y}
           label={menu.node ? menu.node.name : 'Desktop'}
           onClose={closeMenu}
-          items={menuItems(menu.node)}
+          items={menuItems(menu.node, menu.at)}
         />
       )}
     </>

@@ -369,3 +369,18 @@ _2026-12-22 · Accepted (Bubba)_
 - **Focus ring on patterns:** the blue ring (`--color-focus`) is the same blue as the Stars pattern and faint on most others. Anything focusable that sits on the desktop pattern or the player's body and wheel adds `box-shadow: var(--shadow-focus)`: white, blue, white. Use it for anything new that can take focus there. Focus inside windows keeps the plain ring (5.4:1 on white).
 - **Two tabs, one pet:** each open tab used to save its own copy of the pet over the other's. Now a tab takes up what another one saves (`syncPet` in `src/pet/store.ts`, on the browser's `storage` event and on return to the tab).
 - **Pop-up menus** take focus once, when they open, and scroll when they're taller than the screen. On short, narrow screens (400% zoom) the pet's meters stay beside its actions, so the actions start at the top.
+
+## D-044 Visitors can make their own files and folders
+_2026-12-22 · Accepted (Bubba asked for it and agreed the plan)_
+
+Right-click the desktop and make a folder or a plain text file, name it, write in it, drag it around. It makes MDOS feel like a computer you use, not just look at.
+
+- **Only in this browser:** items live in `localStorage` (`mikeos:files`), never on a server; the editor says "Saved in this browser only", and says so if saving fails. No rich text, uploads or sharing. Up to 50 items and 20,000 characters a file, well inside the browser's limit; at 50, "The disk is full".
+- **Making:** right-click (or press and hold) an empty spot, File → New Folder / New Text File, or New in a folder's window. The name is ready to type over straight away.
+- **Naming:** F2, Rename in the icon's menu, or File → Rename. Return or clicking away keeps the name, Esc doesn't. A name already used beside it gets a number.
+- **Moving:** drag onto a folder's icon or open window, out of a window onto the desktop, or onto the Trash. **Move To…** does the same from the keyboard and on phones. Folders nest.
+- **Mike's things stay his:** they can't be renamed or put in folders; his folders don't take visitors' files.
+- **Trash:** Put Away returns an item to the folder it came from (or the desktop if that's gone). Empty Trash really deletes the visitor's own items, so it asks first with Cancel as the default; Mike's things stay, and the scolding alert (D-036) still appears when only his are in there.
+- **Reset Desktop keeps them**, like the pet: they're the visitor's work.
+- **Text Editor** (`src/apps/editor`) is separate from Notes, which only reads Mike's documents.
+- **Two tabs** stay in step through the browser's `storage` event, so one can't save over the other with an old copy.
