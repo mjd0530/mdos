@@ -5,6 +5,7 @@ import { PixelIcon } from '../ui/PixelIcon';
 import type { VNode } from '../vfs';
 import { iconFor } from './iconFor';
 import type { Point } from './desktopStore';
+import { RenameField } from './RenameField';
 import styles from './IconView.module.css';
 
 export type IconLayout = 'free' | 'grid' | 'list';
@@ -25,17 +26,23 @@ interface IconViewProps {
   onContextMenu?: (node: VNode | null, at: Point) => void;
   /** Phones open on a single tap, like a home screen; elsewhere double-click opens. */
   openOn?: 'single' | 'double';
-  /** Free layout only: an icon that others can be dropped onto (the Trash). */
-  dropTargetId?: string;
-  /** Highlight the drop target from outside (a window dragged over the Trash). */
-  dropTargetHighlighted?: boolean;
-  /** An icon was dropped onto `dropTargetId`; `origin` is where its drag started. */
-  onDropOnTarget?: (id: string, origin: Point) => void;
+  /** Can `id` be dropped onto the icon `targetId` (the Trash, a folder)? */
+  canDropOn?: (id: string, targetId: string) => boolean;
+  /** Highlight an icon from outside (the Trash, with a window dragged over it). */
+  highlightedId?: string | null;
+  /** An icon was dropped onto another; `origin` is where its drag started. */
+  onDropOn?: (id: string, targetId: string, origin: Point) => void;
   /** Free layout only: an icon was dropped at `at` (viewport coordinates). Return true
-   *  if something took it (the pet ate it); it then goes back to `origin`. */
+   *  if something took it (the pet, a folder's window) and dealt with where it goes. */
   onDropAt?: (id: string, at: Point, origin: Point) => boolean;
   /** Delete or Backspace on a focused icon (Move to Trash). */
   onDelete?: (node: VNode) => void;
+  /** The icon whose name is being edited, if any. */
+  renamingId?: string | null;
+  /** F2 on an icon: start editing its name, if it can be renamed. */
+  onRenameStart?: (node: VNode) => void;
+  /** Editing finished: the new name, or null if it was cancelled. */
+  onRename?: (id: string, name: string | null) => void;
   /**
    * Grid and list layouts: icons can be dragged out of this view's window. Called with
    * the release point (viewport coordinates) when it lands outside the window.
@@ -53,6 +60,7 @@ const KIND_LABEL: Record<VNode['kind'], string> = {
   app: 'Application',
   link: 'Web link',
   image: 'Picture',
+  text: 'Text file',
 };
 
 /** Marks a web link: opening it leaves MDOS for a new browser tab. */
@@ -76,17 +84,20 @@ export function IconView({
   onOpen,
   onContextMenu,
   openOn = 'double',
-  dropTargetId,
-  dropTargetHighlighted = false,
-  onDropOnTarget,
+  canDropOn,
+  highlightedId = null,
+  onDropOn,
   onDropAt,
   onDelete,
+  renamingId = null,
+  onRenameStart,
+  onRename,
   onDragOut,
   className,
 }: IconViewProps) {
   const viewRef = useRef<HTMLDivElement>(null);
-  // While an icon hovers over the drop target, the target shows selected (inverted).
-  const [overTarget, setOverTarget] = useState(false);
+  // While an icon hovers over one it can be dropped on, that one shows selected (inverted).
+  const [overTarget, setOverTarget] = useState<string | null>(null);
   // An icon being dragged out of a window follows the pointer as a ghost.
   const [ghost, setGhost] = useState<{
     node: VNode;
@@ -114,10 +125,20 @@ export function IconView({
     out: boolean;
   } | null>(null);
 
-  const isOverTarget = (id: string, x: number, y: number) => {
-    if (!dropTargetId || id === dropTargetId) return false;
-    const r = optionRefs.current.get(dropTargetId)?.getBoundingClientRect();
-    return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  /** The icon in this view that `id` would be dropped onto at this point, if any. */
+  const targetAt = (id: string, x: number, y: number): string | null => {
+    if (!canDropOn) return null;
+    const dragged = optionRefs.current.get(id);
+    const under = document
+      .elementsFromPoint(x, y)
+      .find((el) => !dragged?.contains(el))
+      ?.closest('[role="option"]');
+    const targetId = under?.getAttribute('data-id');
+    return targetId &&
+      viewRef.current?.contains(under!) &&
+      canDropOn(id, targetId)
+      ? targetId
+      : null;
   };
 
   // Keep the roving tab stop on the selected icon, or the first one.
@@ -185,6 +206,8 @@ export function IconView({
       onOpen(node);
     } else if ((key === 'Delete' || key === 'Backspace') && onDelete) {
       onDelete(node);
+    } else if (key === 'F2' && onRenameStart) {
+      onRenameStart(node);
     } else if (key.startsWith('Arrow')) {
       const next = nearest(node.id, key);
       if (next) onSelect(next);
@@ -203,23 +226,27 @@ export function IconView({
     event.preventDefault();
   };
 
+  /** Touch: holding still opens the menu for an icon, or for the background (null). */
+  const startLongPress = (event: PointerEvent, node: VNode | null) => {
+    if (event.pointerType !== 'touch' || !onContextMenu) return;
+    cancelLongPress();
+    const { clientX: x, clientY: y } = event;
+    longPress.current = {
+      x,
+      y,
+      timer: window.setTimeout(() => {
+        longPress.current = null;
+        longPressFiredAt.current = Date.now();
+        drag.current = null;
+        onContextMenu(node, { x, y });
+      }, LONG_PRESS_MS),
+    };
+  };
+
   const onPointerDown = (event: PointerEvent, node: VNode, index: number) => {
     if (event.button !== 0) return;
     onSelect(node.id);
-    if (event.pointerType === 'touch' && onContextMenu) {
-      cancelLongPress();
-      const { clientX: x, clientY: y } = event;
-      longPress.current = {
-        x,
-        y,
-        timer: window.setTimeout(() => {
-          longPress.current = null;
-          longPressFiredAt.current = Date.now();
-          drag.current = null;
-          onContextMenu(node, { x, y });
-        }, LONG_PRESS_MS),
-      };
-    }
+    startLongPress(event, node);
     const free = layout === 'free' && positionOf && onMove;
     if (free || (layout !== 'free' && onDragOut)) {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -234,7 +261,7 @@ export function IconView({
     }
   };
 
-  const onPointerMove = (event: PointerEvent) => {
+  const onPressMove = (event: PointerEvent) => {
     const press = longPress.current;
     if (
       press &&
@@ -243,12 +270,16 @@ export function IconView({
     ) {
       cancelLongPress();
     }
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
     const d = drag.current;
     if (!d) return;
     const dx = event.clientX - d.startX;
     const dy = event.clientY - d.startY;
     if (!d.moving && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     d.moving = true;
+    setOverTarget(targetAt(d.id, event.clientX, event.clientY));
     if (d.out) {
       const node = nodes.find((n) => n.id === d.id);
       if (node) setGhost({ node, x: event.clientX, y: event.clientY });
@@ -258,33 +289,34 @@ export function IconView({
       x: Math.max(0, d.origin.x + dx),
       y: Math.max(0, d.origin.y + dy),
     });
-    const over = isOverTarget(d.id, event.clientX, event.clientY);
-    if (over !== overTarget) setOverTarget(over);
   };
 
   const endDrag = (event: PointerEvent, cancelled = false) => {
     const d = drag.current;
     drag.current = null;
     cancelLongPress();
-    setOverTarget(false);
+    setOverTarget(null);
     setGhost(null);
     if (!d?.moving || cancelled) return;
     const { clientX: x, clientY: y } = event;
-    if (d.out) {
+    const target = targetAt(d.id, x, y);
+    if (d.out && target) {
+      onDropOn?.(d.id, target, d.origin);
+    } else if (d.out) {
       const frame =
         viewRef.current?.closest('[role="dialog"]') ?? viewRef.current;
       const r = frame?.getBoundingClientRect();
       const inside =
         !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
       if (!inside) onDragOut?.(d.id, { x, y });
-    } else if (onDropAt?.(d.id, { x, y }, d.origin)) {
-      onMove?.(d.id, d.origin);
-    } else if (isOverTarget(d.id, x, y)) {
-      onDropOnTarget?.(d.id, d.origin);
+    } else if (!onDropAt?.(d.id, { x, y }, d.origin) && target) {
+      onDropOn?.(d.id, target, d.origin);
     }
   };
 
   useEffect(() => cancelLongPress, []);
+
+  const renaming = nodes.find((node) => node.id === renamingId);
 
   return (
     <>
@@ -295,8 +327,14 @@ export function IconView({
         aria-orientation={layout === 'list' ? 'vertical' : undefined}
         className={`${styles.view} ${styles[layout]} ${className ?? ''}`}
         onPointerDown={(event) => {
-          if (event.target === event.currentTarget) onSelect(null);
+          if (event.target !== event.currentTarget) return;
+          onSelect(null);
+          startLongPress(event, null);
         }}
+        // Icons' own touches bubble up here too.
+        onPointerMove={onPressMove}
+        onPointerUp={cancelLongPress}
+        onPointerCancel={cancelLongPress}
         onContextMenu={(event) => {
           if (!onContextMenu) return;
           event.preventDefault();
@@ -313,8 +351,7 @@ export function IconView({
         {nodes.map((node, index) => {
           const selected = node.id === selectedId;
           const highlighted =
-            selected ||
-            ((overTarget || dropTargetHighlighted) && node.id === dropTargetId);
+            selected || node.id === overTarget || node.id === highlightedId;
           const position: CSSProperties | undefined =
             layout === 'free' && positionOf
               ? {
@@ -338,6 +375,7 @@ export function IconView({
               }
               data-id={node.id}
               tabIndex={node.id === tabStopId ? 0 : -1}
+              data-highlighted={(highlighted && !selected) || undefined}
               className={styles.item}
               style={position}
               onPointerDown={(event) => onPointerDown(event, node, index)}
@@ -389,6 +427,22 @@ export function IconView({
           );
         })}
       </div>
+      {renaming && (
+        <RenameField
+          key={renaming.id}
+          name={renaming.name}
+          label={() =>
+            optionRefs.current
+              .get(renaming.id)
+              ?.querySelector<HTMLElement>(`.${styles.label}`)
+          }
+          onDone={(name, byKey) => {
+            onRename?.(renaming.id, name);
+            // Return and Esc go back to the icon; a click has already gone elsewhere.
+            if (byKey) optionRefs.current.get(renaming.id)?.focus();
+          }}
+        />
+      )}
       {ghost &&
         createPortal(
           <div

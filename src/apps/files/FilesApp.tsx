@@ -1,10 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { announce } from '../../os/announce';
 import { useDeviceMode } from '../../os/device';
-import { useDesktop } from '../../os/desktopStore';
+import { useDesktop, type Point } from '../../os/desktopStore';
 import { IconView, type IconLayout } from '../../os/IconView';
+import {
+  canMoveTo,
+  createItem,
+  dropPlaceAt,
+  isTrashed,
+  moveItem,
+  newItemEntries,
+  renameItem,
+  useItemDialog,
+} from '../../os/myItems';
 import { openNode } from '../../os/open';
-import { desktop, findNode, pathTo, type VNode } from '../../vfs';
+import { moveToTrash } from '../../os/trash';
+import { ContextMenu, type ContextMenuItem } from '../../ui/ContextMenu';
+import { childrenOf, desktop, findNode, pathTo, type VNode } from '../../vfs';
+import { isMine, useMyFiles } from '../../vfs/myFiles';
 import type { AppProps } from '../types';
 import type { FilesPayload } from './index';
 import bar from '../../ui/toolbar.module.css';
@@ -28,16 +41,56 @@ export default function FilesApp({
   const phone = useDeviceMode() === 'phone';
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ node: VNode | null; at: Point } | null>(
+    null,
+  );
+  const closeMenu = useCallback(() => setMenu(null), []);
+  // The visitor's own items can change from anywhere: the desktop, Trash or another window.
+  useMyFiles((s) => s.items);
+
   const folderId = history.stack[history.index] ?? 'desktop';
   const folder = findNode(folderId);
   const trashed = useDesktop((s) => s.trashed);
-  // The desktop folder hides what's in the Trash, like the desktop itself.
+  // What's in the Trash is hidden, like on the desktop itself.
   const children =
-    folder?.kind !== 'folder'
-      ? []
-      : folder.id === desktop.id
-        ? folder.children.filter((node) => !trashed.includes(node.id))
-        : folder.children;
+    folder?.kind === 'folder'
+      ? childrenOf(folder).filter((node) => !trashed.includes(node.id))
+      : [];
+  // Mike's folders are read-only; things can be made on the desktop and in the visitor's own.
+  const canMake =
+    folderId === desktop.id || (isMine(folderId) && !isTrashed(folderId));
+
+  const make = (kind: 'folder' | 'text') => {
+    const id = createItem(kind, folderId);
+    if (!id) return;
+    setSelectedId(id);
+    setRenamingId(id);
+  };
+
+  const menuItems = (node: VNode | null): ContextMenuItem[] => {
+    if (!node) return canMake ? newItemEntries(make) : [];
+    const openItem = { id: 'open', label: 'Open', onSelect: () => open(node) };
+    if (!isMine(node.id)) return [openItem];
+    return [
+      openItem,
+      {
+        id: 'rename',
+        label: 'Rename',
+        onSelect: () => setRenamingId(node.id),
+      },
+      {
+        id: 'move',
+        label: 'Move To…',
+        onSelect: () => useItemDialog.setState({ open: 'move', id: node.id }),
+      },
+      {
+        id: 'trash',
+        label: 'Move to Trash',
+        onSelect: () => moveToTrash(node),
+      },
+    ];
+  };
 
   useEffect(() => {
     if (folder) setTitle(folder.name);
@@ -78,7 +131,7 @@ export default function FilesApp({
   const count = children.length;
 
   return (
-    <div className={styles.files}>
+    <div className={styles.files} data-drop={folderId}>
       <div className={bar.toolbar}>
         <div className={bar.group}>
           <button
@@ -119,6 +172,19 @@ export default function FilesApp({
             ))}
           </ol>
         </nav>
+        {canMake && (
+          <button
+            type="button"
+            className={bar.tool}
+            aria-haspopup="menu"
+            onClick={(event) => {
+              const r = event.currentTarget.getBoundingClientRect();
+              setMenu({ node: null, at: { x: r.left, y: r.bottom + 2 } });
+            }}
+          >
+            New ▾
+          </button>
+        )}
         <div className={bar.group} role="group" aria-label="View">
           <button
             type="button"
@@ -142,7 +208,16 @@ export default function FilesApp({
         {count === 1 ? '1 item' : `${count} items`}
       </p>
       {count === 0 ? (
-        <p className={styles.empty}>This folder is empty.</p>
+        <p
+          className={styles.empty}
+          onContextMenu={(event) => {
+            if (!canMake) return;
+            event.preventDefault();
+            setMenu({ node: null, at: { x: event.clientX, y: event.clientY } });
+          }}
+        >
+          This folder is empty.
+        </p>
       ) : (
         <IconView
           label={folder.name}
@@ -152,6 +227,41 @@ export default function FilesApp({
           selectedId={selectedId}
           onSelect={setSelectedId}
           onOpen={open}
+          onContextMenu={(node, at) => setMenu({ node, at })}
+          onDelete={(node) => {
+            if (isMine(node.id)) moveToTrash(node);
+          }}
+          renamingId={renamingId}
+          onRenameStart={(node) => {
+            if (isMine(node.id)) setRenamingId(node.id);
+          }}
+          onRename={(id, name) => {
+            setRenamingId(null);
+            if (name !== null) renameItem(id, name);
+          }}
+          canDropOn={canMoveTo}
+          onDropOn={(id, targetId) => moveItem(id, targetId)}
+          onDragOut={
+            phone
+              ? undefined
+              : (id, client) => {
+                  const node = findNode(id);
+                  const drop = isMine(id) ? dropPlaceAt(client, id) : null;
+                  if (!node || !drop) return;
+                  if (drop.kind === 'trash') moveToTrash(node);
+                  else if (drop.kind === 'folder') moveItem(id, drop.id);
+                  else moveItem(id, desktop.id, drop.at);
+                }
+          }
+        />
+      )}
+      {menu && menuItems(menu.node).length > 0 && (
+        <ContextMenu
+          x={menu.at.x}
+          y={menu.at.y}
+          label={menu.node ? menu.node.name : folder.name}
+          onClose={closeMenu}
+          items={menuItems(menu.node)}
         />
       )}
     </div>

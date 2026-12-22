@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import chrome from './chrome.module.css';
 import styles from './ContextMenu.module.css';
 
@@ -7,6 +7,8 @@ export interface ContextMenuItem {
   id: string;
   label: string;
   disabled?: boolean;
+  /** Draw a line above this item. */
+  startsGroup?: boolean;
   /** A small picture before the label (decorative: the label names the item). */
   icon?: ReactNode;
   onSelect: () => void;
@@ -120,32 +122,36 @@ export function ContextMenu({
       )}
       <div className={styles.items} role="none">
         {items.map((item, index) => (
-          <div
-            key={item.id}
-            ref={(el) => {
-              itemRefs.current[index] = el;
-            }}
-            role="menuitem"
-            tabIndex={-1}
-            aria-disabled={item.disabled || undefined}
-            data-highlighted={active === index || undefined}
-            className={chrome.menuItem}
-            onPointerEnter={() => {
-              if (!item.disabled) setActive(index);
-            }}
-            onClick={() => choose(index)}
-          >
-            {withIcons ? (
-              <span className={styles.withIcon}>
-                <span className={styles.icon} aria-hidden="true">
-                  {item.icon}
-                </span>
-                {item.label}
-              </span>
-            ) : (
-              item.label
+          <Fragment key={item.id}>
+            {item.startsGroup && (
+              <div role="separator" className={chrome.separator} />
             )}
-          </div>
+            <div
+              ref={(el) => {
+                itemRefs.current[index] = el;
+              }}
+              role="menuitem"
+              tabIndex={-1}
+              aria-disabled={item.disabled || undefined}
+              data-highlighted={active === index || undefined}
+              className={chrome.menuItem}
+              onPointerEnter={() => {
+                if (!item.disabled) setActive(index);
+              }}
+              onClick={() => choose(index)}
+            >
+              {withIcons ? (
+                <span className={styles.withIcon}>
+                  <span className={styles.icon} aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  {item.label}
+                </span>
+              ) : (
+                item.label
+              )}
+            </div>
+          </Fragment>
         ))}
       </div>
     </div>

@@ -1,33 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { TRASH_ID, useDesktop, type Point } from '../../os/desktopStore';
+import { useDesktop, type Point } from '../../os/desktopStore';
 import { useDeviceMode } from '../../os/device';
 import { IconView, type IconLayout } from '../../os/IconView';
+import { dropPlaceAt } from '../../os/myItems';
 import { openNode } from '../../os/open';
 import { emptyTrash, putAway } from '../../os/trash';
 import { isEggIcon, useTrashedEgg } from '../../pet/desktop';
 import { ContextMenu } from '../../ui/ContextMenu';
-import { desktop, type VNode } from '../../vfs';
+import { findNode, type VNode } from '../../vfs';
+import { useMyFiles } from '../../vfs/myFiles';
 import bar from '../../ui/toolbar.module.css';
 import styles from './TrashApp.module.css';
-
-/** Viewport point → desktop icon position, centring the icon on the pointer. */
-function desktopPoint(client: Point): Point | undefined {
-  const target = document.elementFromPoint(client.x, client.y);
-  // Dropped onto another window, or back onto the Trash itself: stay in the Trash.
-  if (!target || target.closest('[role="dialog"]')) return undefined;
-  if (target.closest(`[data-id="${TRASH_ID}"]`)) return undefined;
-  const main = target.closest('main');
-  if (!main) return undefined;
-  const r = main.getBoundingClientRect();
-  return {
-    x: Math.max(0, client.x - r.left - 44),
-    y: Math.max(0, client.y - r.top - 20),
-  };
-}
 
 /** The Trash window: what's been thrown away, and the way back out. */
 export default function TrashApp() {
   const trashed = useDesktop((s) => s.trashed);
+  // Deleted or renamed in another tab: read the list again.
+  useMyFiles((s) => s.items);
   const phone = useDeviceMode() === 'phone';
   const [view, setView] = useState<IconLayout>('grid');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -37,7 +26,7 @@ export default function TrashApp() {
   const egg = useTrashedEgg();
   const nodes = [
     ...trashed
-      .map((id) => desktop.children.find((node) => node.id === id))
+      .map((id) => findNode(id))
       .filter((node): node is VNode => !!node),
     ...(egg ? [egg] : []),
   ];
@@ -57,7 +46,7 @@ export default function TrashApp() {
   }, [count]);
 
   return (
-    <div className={styles.trash}>
+    <div className={styles.trash} data-drop="trash">
       <div className={`${bar.toolbar} ${bar.spread}`}>
         <button
           type="button"
@@ -112,8 +101,10 @@ export default function TrashApp() {
               ? undefined
               : (id, client) => {
                   const node = nodes.find((n) => n.id === id);
-                  const at = desktopPoint(client);
-                  if (node && at) putAway(node, at);
+                  const drop = dropPlaceAt(client, id);
+                  if (!node || !drop) return;
+                  if (drop.kind === 'desktop') putAway(node, drop.at);
+                  if (drop.kind === 'folder') putAway(node, undefined, drop.id);
                 }
           }
         />

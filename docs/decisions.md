@@ -354,3 +354,17 @@ The pet used to stay the same 48px sprite for life, with only an age in days. No
 - **Older saved pets** count as grown as their age (hours since hatching) and start at no extra weight.
 - **Meter icons** are 7×7 now, with an outline each: apple (Hunger), heart (Happiness), bolt (Energy), shower (Hygiene, was a drop) and a red cross (Health, was a green plus); the Health bar is red to match.
 
+## D-044 Visitors can make their own files and folders
+_2026-12-22 · Accepted (Bubba asked for it and agreed the plan)_
+
+Right-click the desktop and make a folder or a plain text file, name it, write in it, drag it around. It makes MDOS feel like a computer you use, not just look at. (D-042 and D-043 are taken by work not merged yet.)
+
+- **Only in this browser:** items live in `localStorage` (`mikeos:files`), never on a server; the editor says "Saved in this browser only", and says so if saving fails. No rich text, uploads or sharing. Up to 50 items and 20,000 characters a file, well inside the browser's limit; at 50, "The disk is full".
+- **Making:** right-click (or press and hold) an empty spot, File → New Folder / New Text File, or New in a folder's window. The name is ready to type over straight away.
+- **Naming:** F2, Rename in the icon's menu, or File → Rename. Return or clicking away keeps the name, Esc doesn't. A name already used beside it gets a number.
+- **Moving:** drag onto a folder's icon or open window, out of a window onto the desktop, or onto the Trash. **Move To…** does the same from the keyboard and on phones. Folders nest.
+- **Mike's things stay his:** they can't be renamed or put in folders; his folders don't take visitors' files.
+- **Trash:** Put Away returns an item to the folder it came from (or the desktop if that's gone). Empty Trash really deletes the visitor's own items, so it asks first with Cancel as the default; Mike's things stay, and the scolding alert (D-036) still appears when only his are in there.
+- **Reset Desktop keeps them**, like the pet: they're the visitor's work.
+- **Text Editor** (`src/apps/editor`) is separate from Notes, which only reads Mike's documents.
+- **Two tabs** stay in step through the browser's `storage` event, so one can't save over the other with an old copy.

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { desktop } from '../vfs';
+import { isMine, useMyFiles } from '../vfs/myFiles';
 import { isPoint, sanitizeRecord, storage } from './persist';
 
 export interface Point {
@@ -14,9 +15,12 @@ interface DesktopState {
   selectedId: string | null;
   select: (id: string | null) => void;
   place: (id: string, point: Point) => void;
+  /** Drop an icon's saved spot (it moved into a folder, or was deleted). */
+  forget: (id: string) => void;
   /** Special → Clean Up Desktop: back to the default arrangement. */
   cleanUp: () => void;
-  /** Desktop items in the Trash, oldest first (D-036). Nothing is ever deleted. */
+  /** Items in the Trash, oldest first (D-036): Mike's desktop icons and any of the
+   *  visitor's own items (D-044), wherever they were. */
   trashed: string[];
   trash: (id: string) => void;
   /** Take an item out of the Trash: back to its old spot, or to `at` if dropped there. */
@@ -28,7 +32,7 @@ interface DesktopState {
 /** The id of the Trash icon on the desktop (not a content node). */
 export const TRASH_ID = 'trash';
 
-/** Saved Trash contents: known desktop items only, each once. */
+/** Saved Trash contents: known items only, each once. */
 export function sanitizeTrashed(
   value: unknown,
   validIds: ReadonlySet<string>,
@@ -53,6 +57,14 @@ export const useDesktop = create<DesktopState>()(
       select: (selectedId) => set({ selectedId }),
       place: (id, point) =>
         set((state) => ({ positions: { ...state.positions, [id]: point } })),
+      forget: (id) =>
+        set((state) => {
+          const { [id]: _, ...positions } = state.positions;
+          return {
+            positions,
+            trashed: state.trashed.filter((other) => other !== id),
+          };
+        }),
       cleanUp: () => set({ positions: {} }),
       trashed: [],
       trash: (id) =>
@@ -88,12 +100,27 @@ export const useDesktop = create<DesktopState>()(
         return {
           ...current,
           positions: sanitizeRecord(s?.positions, isPoint),
-          trashed: sanitizeTrashed(s?.trashed, DESKTOP_IDS),
+          trashed: sanitizeTrashed(
+            s?.trashed,
+            new Set([
+              ...DESKTOP_IDS,
+              ...useMyFiles.getState().items.map((item) => item.id),
+            ]),
+          ),
         };
       },
     },
   ),
 );
+
+// Files deleted for good (perhaps in another tab) can't still be in the Trash.
+useMyFiles.subscribe(({ items }) => {
+  const { trashed } = useDesktop.getState();
+  const kept = trashed.filter(
+    (id) => !isMine(id) || items.some((item) => item.id === id),
+  );
+  if (kept.length < trashed.length) useDesktop.setState({ trashed: kept });
+});
 
 export const ICON_CELL = { w: 88, h: 72 };
 const MARGIN = { top: 12, right: 12, bottom: 8 };
@@ -115,14 +142,15 @@ const slot = (
 
 /**
  * System 7 arrangement: a column down the right edge, wrapping to the left. The bottom of
- * the first column is kept for the Trash.
+ * the first column is kept for the Trash, and of the second for the pet's egg.
  */
 export function defaultPosition(
   index: number,
   bounds: { w: number; h: number },
 ): Point {
   const rows = perColumn(bounds);
-  const n = index >= rows - 1 ? index + 1 : index;
+  let n = index;
+  for (const kept of [rows - 1, rows * 2 - 1]) if (n >= kept) n++;
   return slot(Math.floor(n / rows), n % rows, bounds);
 }
 

@@ -18,9 +18,12 @@ import {
   selectedEgg,
   useEmptyTrashAlert,
 } from './trash';
+import { createItem, useDesktopRename } from './myItems';
+import { MyItemDialogs } from './MyItemDialogs';
 import { MenuBar } from './menubar/MenuBar';
 import { NowPlaying } from './NowPlaying';
 import { desktop, findNode, menuItems } from '../vfs';
+import { isMine } from '../vfs/myFiles';
 import { openNode } from './open';
 import { clearSaved, takeFirstVisit } from './persist';
 import { currentMode, useDeviceMode } from './device';
@@ -71,6 +74,7 @@ export function OS() {
   const selectedIcon = useDesktop((s) => s.selectedId);
   const canTrash =
     device !== 'phone' && !!selectedIcon && selectedIcon !== TRASH_ID;
+  const canRename = canTrash && isMine(selectedIcon);
   const emptyTrashOpen = useEmptyTrashAlert((s) => s.open);
   const askingGoodbye = usePet((s) => s.askingGoodbye);
   const pet = usePet((s) => s.pet);
@@ -95,6 +99,16 @@ export function OS() {
           restart: () => setAlert('restart'),
           launch: (appId) => launch(appId),
           openNode,
+          newItem: (kind) => {
+            const id = createItem(kind);
+            // Name it right away, unless a full-screen window is covering it.
+            const covered =
+              currentMode() !== 'desktop' &&
+              useWindows.getState().windows.length > 0;
+            if (id && !covered) useDesktopRename.setState({ id });
+          },
+          rename: () =>
+            useDesktopRename.setState({ id: useDesktop.getState().selectedId }),
           closeWindow: () => {
             if (activeId) useWindows.getState().close(activeId);
           },
@@ -118,11 +132,12 @@ export function OS() {
           hasWindow: activeId !== undefined,
           windowCount,
           canTrash,
+          canRename,
           markMenuApps: MARK_MENU_APPS,
           markMenuItems: menuItems,
         },
       ),
-    [activeId, windowCount, canTrash],
+    [activeId, windowCount, canTrash, canRename],
   );
 
   // Ctrl+` cycles windows (Shift reverses). ⌘` is taken by macOS for browser windows.
@@ -205,6 +220,9 @@ export function OS() {
           <li>↑ ↓: choose an item; Enter selects it</li>
           <li>Esc: close a menu or alert</li>
           <li>Ctrl+`: next window (add Shift for the previous one)</li>
+          <li>F2: rename a file or folder you made</li>
+          <li>Delete: move an icon to the Trash</li>
+          <li>Shift+F10: more choices for an icon</li>
           <li>Window title focused: arrows move, Shift+arrows resize</li>
         </ul>
       </Alert>
@@ -232,7 +250,7 @@ export function OS() {
         <p>
           All windows close, icons and windows go back to where they started
           (including anything in the Trash), and Control Panel settings return
-          to their defaults.
+          to their defaults. Files and folders you made are kept.
         </p>
       </Alert>
 
@@ -250,6 +268,8 @@ export function OS() {
           Away.
         </p>
       </Alert>
+
+      <MyItemDialogs />
 
       {pet && (
         <Alert
