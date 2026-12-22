@@ -141,6 +141,67 @@ test.describe('keyboard', () => {
   });
 });
 
+// Screen readers, voice control and switch access send a click with no pointer events.
+test.describe('assistive tech clicks', () => {
+  const plainClick = (target: import('@playwright/test').Locator) =>
+    target.evaluate((el: HTMLElement) => el.click());
+
+  test('a plain click opens a menu, and a second one closes it', async ({
+    page,
+  }) => {
+    const special = title(page, 'Special');
+    const menu = page.getByRole('menu', { name: 'Special' });
+    await plainClick(special);
+    await expect(menu).toBeVisible();
+    await expect(special).toHaveAttribute('aria-expanded', 'true');
+    await expect(menu.getByRole('menuitem').first()).toBeFocused();
+
+    await plainClick(special);
+    await expect(menu).toHaveCount(0);
+    await expect(special).toBeFocused();
+  });
+
+  test('a plain click chooses an item', async ({ page }) => {
+    await plainClick(title(page, 'Help'));
+    await plainClick(page.getByRole('menuitem', { name: 'About MDOS…' }));
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'MDOS' })).toBeVisible();
+  });
+
+  test('a click that follows pointer events does not toggle twice', async ({
+    page,
+  }) => {
+    // Some screen readers send pointer events first, then a click with detail 0.
+    const press = (target: import('@playwright/test').Locator) =>
+      target.evaluate((el: HTMLElement) => {
+        for (const type of ['pointerdown', 'pointerup']) {
+          el.dispatchEvent(
+            new PointerEvent(type, { bubbles: true, cancelable: true }),
+          );
+        }
+        el.click();
+      });
+    const menu = page.getByRole('menu', { name: 'Special' });
+    await press(title(page, 'Special'));
+    await expect(menu).toBeVisible();
+    await press(title(page, 'Special'));
+    await expect(menu).toHaveCount(0);
+  });
+
+  test('a plain click outside closes the menu', async ({ page }) => {
+    await plainClick(title(page, 'Special'));
+    await expect(page.getByRole('menu')).toBeVisible();
+    await plainClick(page.getByRole('option').first());
+    await expect(page.getByRole('menu')).toHaveCount(0);
+  });
+
+  test('a plain click on a disabled item does nothing', async ({ page }) => {
+    await plainClick(title(page, 'File'));
+    await plainClick(page.getByRole('menuitem', { name: 'Close Window' }));
+    await expect(page.getByRole('menu', { name: 'File' })).toBeVisible();
+  });
+});
+
 test('no axe violations with a menu open or an alert showing', async ({
   page,
 }) => {
