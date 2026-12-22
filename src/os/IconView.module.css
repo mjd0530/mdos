@@ -52,6 +52,11 @@
   position: absolute;
 }
 
+/* The held icon rides over the others, so dropping onto a folder shows. */
+.free .item:active {
+  z-index: 1; /* windows start at 1 and come later, so they stay on top */
+}
+
 .free .label,
 .grid .label {
   max-width: 84px;

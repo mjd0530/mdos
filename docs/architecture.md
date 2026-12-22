@@ -91,7 +91,7 @@ Zustand stores, each persisted under a versioned key; any parse failure falls ba
 |---|---|---|
 | `windows` | instances, z-order, focus, rect, state, payload | rects per app; open windows only if "Reopen windows" is on |
 | `desktop` | icon positions, selection, Trash contents (D-036) | positions and Trash |
-| `myFiles` (`src/vfs/myFiles.ts`, D-044) | files and folders the visitor made, with their text | all (`mikeos:files`; kept on Reset Desktop, synced between tabs) |
+| `myFiles` (`src/vfs/myFiles.ts`, D-044) | files and folders the visitor made, with their text; which of Mike's icons are in them (D-046) | all (`mikeos:files`; kept on Reset Desktop, synced between tabs) |
 | `settings` | sounds, screensaver delay/enabled, cursor clock, weather location | all |
 | `player` (`src/apps/player/playerStore.ts`) | album, play order, position, playing; owns the one `<audio>` element | volume, shuffle, repeat, look only (`mikeos:player`) |
 | `nowPlaying` (`src/os/nowPlayingStore.ts`) | title, artist, playing, for the menu-bar indicator | no |

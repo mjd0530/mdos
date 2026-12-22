@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { findNode } from '../vfs';
-import { DESKTOP_ID, isMine, MAX_ITEMS } from '../vfs/myFiles';
+import { isMine, MAX_ITEMS, useMyFiles, withContents } from '../vfs/myFiles';
 import { Alert } from '../ui/Alert';
 import { Radio } from '../ui/Radio';
 import { useDesktop } from './desktopStore';
@@ -15,8 +15,15 @@ export function MyItemDialogs() {
   const open = useItemDialog((s) => s.open);
   const moving = useItemDialog((s) => s.id);
   const trashed = useDesktop((s) => s.trashed);
+  const items = useMyFiles((s) => s.items);
+  const filed = useMyFiles((s) => s.filed);
   const mine = trashed.filter(isMine).length;
   const others = trashed.length > mine;
+  const gone = withContents(items, trashed.filter(isMine));
+  // Some of Mike's icons are in a folder that's about to go.
+  const rescued = Object.entries(filed).some(
+    ([id, folder]) => gone.has(folder) && !trashed.includes(id),
+  );
 
   return (
     <>
@@ -45,7 +52,11 @@ export function MyItemDialogs() {
             : `The ${mine} items you made will be gone for good`}
           , with anything inside. You can't undo this.
         </p>
-        {others && <p>Mike's things stay put.</p>}
+        {rescued ? (
+          <p>Anything of Mike's inside goes back to the desktop.</p>
+        ) : (
+          others && <p>Mike's things stay put.</p>
+        )}
       </Alert>
 
       {open === 'move' && moving && <MoveTo key={moving} id={moving} />}
@@ -56,7 +67,7 @@ export function MyItemDialogs() {
 /** Move To…: what dragging into a folder does, for keyboards, phones and screen readers. */
 function MoveTo({ id }: { id: string }) {
   const node = findNode(id);
-  const from = parentOfItem(id) ?? DESKTOP_ID;
+  const from = parentOfItem(id);
   const [to, setTo] = useState(from);
   if (!node) return null;
 

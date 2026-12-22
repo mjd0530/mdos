@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { desktop, findNode } from '../vfs';
-import { DESKTOP_ID, MAX_ITEMS, useMyFiles } from '../vfs/myFiles';
+import { childrenOf, desktop, findNode } from '../vfs';
+import {
+  DESKTOP_ID,
+  MAX_ITEMS,
+  sanitizeFiled,
+  useMyFiles,
+} from '../vfs/myFiles';
 import { useDesktop } from './desktopStore';
 import {
   canMoveTo,
@@ -21,7 +26,7 @@ const slot = (id: string) =>
   useMyFiles.getState().items.find((item) => item.id === id)?.slot;
 
 beforeEach(() => {
-  useMyFiles.setState({ items: [] });
+  useMyFiles.setState({ items: [], filed: {} });
   useDesktop.setState({ positions: {}, trashed: [], selectedId: null });
   useWindows.setState({ bounds, windows: [], order: [] });
   useItemDialog.setState({ open: null, id: null });
@@ -72,7 +77,7 @@ describe('moving', () => {
     expect(canMoveTo(outer, outer)).toBe(false);
     expect(canMoveTo(outer, inner)).toBe(false);
     expect(canMoveTo(outer, file)).toBe(false);
-    expect(canMoveTo(desktop.children[0]!.id, outer)).toBe(false);
+    expect(canMoveTo('trash', outer)).toBe(false);
     expect(moveTargets(file).map((t) => [t.folder.id, t.depth])).toEqual([
       [DESKTOP_ID, 0],
       [outer, 1],
@@ -89,6 +94,50 @@ describe('moving', () => {
     expect(parentOfItem(file)).toBe(folder);
     expect(name(file)).toBe('untitled 2');
     expect(useDesktop.getState().positions[file]).toBeUndefined();
+  });
+});
+
+describe('Mike’s icons in the visitor’s folders', () => {
+  const mikes = desktop.children[0]!;
+  const inside = (id: string) => {
+    const folder = findNode(id);
+    return folder?.kind === 'folder' ? childrenOf(folder).map((n) => n.id) : [];
+  };
+
+  it('go in and come back out, keeping their names', () => {
+    const folder = createItem('folder')!;
+    useDesktop.getState().place(mikes.id, { x: 5, y: 5 });
+    moveItem(mikes.id, folder);
+    expect(inside(folder)).toEqual([mikes.id]);
+    expect(inside(DESKTOP_ID)).not.toContain(mikes.id);
+    expect(useDesktop.getState().positions[mikes.id]).toBeUndefined();
+    moveItem(mikes.id, DESKTOP_ID);
+    expect(inside(DESKTOP_ID)).toContain(mikes.id);
+    expect(useMyFiles.getState().filed).toEqual({});
+  });
+  it('are no longer selected once filed, so File → Open has nothing hidden', () => {
+    const folder = createItem('folder')!;
+    useDesktop.getState().select(mikes.id);
+    moveItem(mikes.id, folder);
+    expect(useDesktop.getState().selectedId).toBeNull();
+  });
+  it('are put back in their folder, and survive it being deleted', () => {
+    const folder = createItem('folder')!;
+    moveItem(mikes.id, folder);
+    moveToTrash(findNode(mikes.id)!);
+    putAway(findNode(mikes.id)!);
+    expect(parentOfItem(mikes.id)).toBe(folder);
+    moveToTrash(findNode(folder)!);
+    emptyMine();
+    expect(parentOfItem(mikes.id)).toBe(DESKTOP_ID);
+    expect(inside(DESKTOP_ID)).toContain(mikes.id);
+  });
+  it('are only filed into folders that still exist', () => {
+    const folder = createItem('folder')!;
+    const { items } = useMyFiles.getState();
+    expect(sanitizeFiled({ a: folder, b: 'mine:gone', c: 3 }, items)).toEqual({
+      a: folder,
+    });
   });
 });
 

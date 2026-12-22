@@ -4,11 +4,13 @@ import { useDeviceMode } from '../../os/device';
 import { useDesktop, type Point } from '../../os/desktopStore';
 import { IconView, type IconLayout } from '../../os/IconView';
 import {
+  canMove,
   canMoveTo,
   createItem,
   dropPlaceAt,
   isTrashed,
   moveItem,
+  moveTargets,
   newItemEntries,
   renameItem,
   useItemDialog,
@@ -49,6 +51,7 @@ export default function FilesApp({
   const closeMenu = useCallback(() => setMenu(null), []);
   // The visitor's own items can change from anywhere: the desktop, Trash or another window.
   useMyFiles((s) => s.items);
+  useMyFiles((s) => s.filed);
 
   const folderId = history.stack[history.index] ?? 'desktop';
   const folder = findNode(folderId);
@@ -72,19 +75,30 @@ export default function FilesApp({
   const menuItems = (node: VNode | null): ContextMenuItem[] => {
     if (!node) return canMake ? newItemEntries(make) : [];
     const openItem = { id: 'open', label: 'Open', onSelect: () => open(node) };
-    if (!isMine(node.id)) return [openItem];
+    if (!canMove(node.id)) return [openItem];
     return [
       openItem,
-      {
-        id: 'rename',
-        label: 'Rename',
-        onSelect: () => setRenamingId(node.id),
-      },
-      {
-        id: 'move',
-        label: 'Move To…',
-        onSelect: () => useItemDialog.setState({ open: 'move', id: node.id }),
-      },
+      ...(isMine(node.id)
+        ? [
+            {
+              id: 'rename',
+              label: 'Rename',
+              onSelect: () => setRenamingId(node.id),
+            },
+          ]
+        : []),
+      ...(isMine(node.id) ||
+      folderId !== desktop.id ||
+      moveTargets(node.id).length > 1
+        ? [
+            {
+              id: 'move',
+              label: 'Move To…',
+              onSelect: () =>
+                useItemDialog.setState({ open: 'move', id: node.id }),
+            },
+          ]
+        : []),
       {
         id: 'trash',
         label: 'Move to Trash',
@@ -231,7 +245,7 @@ export default function FilesApp({
           onOpen={open}
           onContextMenu={(node, at) => setMenu({ node, at })}
           onDelete={(node) => {
-            if (isMine(node.id)) moveToTrash(node);
+            if (canMove(node.id)) moveToTrash(node);
           }}
           renamingId={renamingId}
           onRenameStart={(node) => {
@@ -248,7 +262,7 @@ export default function FilesApp({
               ? undefined
               : (id, client) => {
                   const node = findNode(id);
-                  const drop = isMine(id) ? dropPlaceAt(client, id) : null;
+                  const drop = canMove(id) ? dropPlaceAt(client, id) : null;
                   if (!node || !drop) return;
                   if (drop.kind === 'trash') moveToTrash(node);
                   else if (drop.kind === 'folder') moveItem(id, drop.id);

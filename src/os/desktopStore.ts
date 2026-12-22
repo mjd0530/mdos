@@ -65,6 +65,7 @@ export const useDesktop = create<DesktopState>()(
           return {
             positions,
             trashed: state.trashed.filter((other) => other !== id),
+            selectedId: state.selectedId === id ? null : state.selectedId,
           };
         }),
       cleanUp: () => set({ positions: {} }),
