@@ -1,6 +1,12 @@
 .menu {
   position: fixed;
   z-index: 2000;
+  /* Taller than the screen (a phone on its side, high zoom): it scrolls. */
+  max-height: calc(100dvh - 4px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-black) var(--color-white);
 }
 
 .menu [role='menuitem']:focus {
@@ -46,8 +52,9 @@
   border-bottom: 0;
 }
 
-/* Too narrow for two columns: back to the header above the items. */
-@media (max-width: 340px) {
+/* Too narrow for two columns: back to the header above the items. Short screens keep the
+   columns, so the items start at the top. */
+@media (max-width: 340px) and (min-height: 401px) {
   .menu[data-beside] {
     display: block;
   }

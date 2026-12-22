@@ -363,6 +363,13 @@ Bubba remembered a Tamagotchi taking a long time to grow up. The 1996 original r
 - **Already grown up:** a saved pet that had reached 72 hours stays grown up (`keepGrown` in `src/pet/model.ts`; `mikeos:pet` is now version 2). Younger pets carry on from the hours they have.
 - **Tradeoff:** fewer casual visitors will see a grown-up pet.
 
+## D-043 Pet and focus fixes from the December audit
+_2026-12-22 · Accepted (Bubba)_
+
+- **Focus ring on patterns:** the blue ring (`--color-focus`) is the same blue as the Stars pattern and faint on most others. Anything focusable that sits on the desktop pattern or the player's body and wheel adds `box-shadow: var(--shadow-focus)`: white, blue, white. Use it for anything new that can take focus there. Focus inside windows keeps the plain ring (5.4:1 on white).
+- **Two tabs, one pet:** each open tab used to save its own copy of the pet over the other's. Now a tab takes up what another one saves (`syncPet` in `src/pet/store.ts`, on the browser's `storage` event and on return to the tab).
+- **Pop-up menus** take focus once, when they open, and scroll when they're taller than the screen. On short, narrow screens (400% zoom) the pet's meters stay beside its actions, so the actions start at the top.
+
 ## D-044 Visitors can make their own files and folders
 _2026-12-22 · Accepted (Bubba asked for it and agreed the plan)_
 

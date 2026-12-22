@@ -5,7 +5,7 @@ import { TRASH_ID, useDesktop } from '../os/desktopStore';
 import type { AppNode, VNode } from '../vfs';
 import { MINUTE } from './model';
 import { playEggSound, playPetSound, userActive } from './sounds';
-import { usePet } from './store';
+import { isPetSave, syncPet, usePet } from './store';
 
 // The pet's egg on the desktop (D-040). Like the Trash it's a shell icon, not content. Once
 // it hatches, the pet itself walks the desktop (DesktopPet) and the icon goes away.
@@ -62,18 +62,25 @@ export function useTrashedEgg(): AppNode | null {
 }
 
 /** Keep the meters moving while MDOS is open: on load, every minute, and on return to the
- *  tab. */
+ *  tab. Another open tab's changes to the pet show up here as it saves them. */
 export function usePetClock() {
   useEffect(() => {
     const tick = () => usePet.getState().tick();
     tick();
     const timer = window.setInterval(tick, MINUTE);
     const onVisible = () => {
-      if (document.visibilityState === 'visible') tick();
+      if (document.visibilityState !== 'visible') return;
+      syncPet(); // a tab the browser had frozen missed the other tab's saves
+      tick();
     };
+    const onStorage = (event: StorageEvent) => {
+      if (isPetSave(event)) syncPet();
+    };
+    window.addEventListener('storage', onStorage);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener('storage', onStorage);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
