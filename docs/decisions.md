@@ -379,7 +379,7 @@ Right-click the desktop and make a folder or a plain text file, name it, write i
 - **Making:** right-click (or press and hold) an empty spot, File → New Folder / New Text File, or New in a folder's window. The name is ready to type over straight away.
 - **Naming:** F2, Rename in the icon's menu, or File → Rename. Return or clicking away keeps the name, Esc doesn't. A name already used beside it gets a number.
 - **Moving:** drag onto a folder's icon or open window, out of a window onto the desktop, or onto the Trash. **Move To…** does the same from the keyboard and on phones. Folders nest.
-- **Mike's things stay his:** they can't be renamed or put in folders; his folders don't take visitors' files.
+- **Mike's things stay his:** they can't be renamed; his folders don't take visitors' files. (His desktop icons can go in visitors' folders since D-046.)
 - **Trash:** Put Away returns an item to the folder it came from (or the desktop if that's gone). Empty Trash really deletes the visitor's own items, so it asks first with Cancel as the default; Mike's things stay, and the scolding alert (D-036) still appears when only his are in there.
 - **Reset Desktop keeps them**, like the pet: they're the visitor's work.
 - **Text Editor** (`src/apps/editor`) is separate from Notes, which only reads Mike's documents.
@@ -399,3 +399,11 @@ _2026-12-22 · Accepted (Bubba: "all!")_
 - **Shared links** show a picture and iPhones get a home screen icon, both drawn from MDOS's own art by `scripts/social-images.mjs`.
 - **Published pages** no longer carry Markdown comments (`TODO(mike)` notes), and only mention lyrics once a song has some.
 - **Saving:** a window drag saves once, on release, and nothing is written to `localStorage` when it hasn't changed.
+
+## D-046 Mike's desktop icons can go in visitors' folders
+_2026-12-22 · Accepted (Bubba)_
+
+Dropping Music or Weather on a visitor's folder left it sitting on top, which looked broken. Any of Mike's desktop icons can now go in a visitor's folder: by dragging, or with Move To… once there's a folder.
+
+- **Only the filing is saved** (`filed` in `mikeos:files`): the content itself isn't copied, renamed or changed. Icons inside Mike's own folders, the Trash and the pet's egg don't move.
+- **Nothing of Mike's is ever lost:** deleting a folder puts his icons back on the desktop, the Empty Trash alert says so, and Reset Desktop brings them all home.

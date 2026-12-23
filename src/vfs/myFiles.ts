@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { keepOnReset, storage } from '../os/persist';
+import { keepOnReset, sanitizeRecord, storage } from '../os/persist';
 
 // Files and folders the visitor makes (D-044). They live in this browser only, beside Mike's
 // read-only content: src/vfs/index.ts merges the two so everything opens the same way.
@@ -96,8 +96,29 @@ export function sanitizeItems(value: unknown): MyItem[] {
   return all;
 }
 
+/** Which of the visitor's folders each of Mike's desktop icons has been put in (D-046).
+ *  Anything not listed is where content/fs.yaml put it. */
+export type Filed = Record<string, string>;
+
+/** Saved filing: only into folders that still exist. */
+export function sanitizeFiled(value: unknown, items: readonly MyItem[]): Filed {
+  const folders = new Set(
+    items.filter((item) => item.kind === 'folder').map((item) => item.id),
+  );
+  return sanitizeRecord(
+    value,
+    (folder): folder is string =>
+      typeof folder === 'string' && folders.has(folder),
+  );
+}
+
 interface MyFilesState {
   items: MyItem[];
+  filed: Filed;
+  /** Put one of Mike's icons in a folder, or (null) back on the desktop. */
+  file: (id: string, folder: string | null) => void;
+  /** Reset Desktop: all of Mike's icons back on the desktop. */
+  unfileAll: () => void;
   /** Returns the new item's id, or null if there's no room. */
   add: (item: Omit<MyItem, 'id' | 'text'>) => string | null;
   rename: (id: string, name: string) => void;
@@ -123,6 +144,13 @@ export const useMyFiles = create<MyFilesState>()(
         }));
       return {
         items: [],
+        filed: {},
+        file: (id, folder) =>
+          set((state) => {
+            const { [id]: _, ...filed } = state.filed;
+            return { filed: folder ? { ...filed, [id]: folder } : filed };
+          }),
+        unfileAll: () => set({ filed: {} }),
         add: (item) => {
           if (get().items.length >= MAX_ITEMS) return null;
           const id = newId();
@@ -137,7 +165,9 @@ export const useMyFiles = create<MyFilesState>()(
         remove: (ids) =>
           set((state) => {
             const gone = withContents(state.items, ids);
-            return { items: state.items.filter((item) => !gone.has(item.id)) };
+            const items = state.items.filter((item) => !gone.has(item.id));
+            // Mike's icons are never deleted: theirs go back to the desktop.
+            return { items, filed: sanitizeFiled(state.filed, items) };
           }),
       };
     },
@@ -145,11 +175,12 @@ export const useMyFiles = create<MyFilesState>()(
       name: FILES_KEY,
       version: 1,
       storage,
-      partialize: (state) => ({ items: state.items }),
-      merge: (saved, current) => ({
-        ...current,
-        items: sanitizeItems((saved as { items?: unknown } | undefined)?.items),
-      }),
+      partialize: (state) => ({ items: state.items, filed: state.filed }),
+      merge: (saved, current) => {
+        const s = saved as { items?: unknown; filed?: unknown } | undefined;
+        const items = sanitizeItems(s?.items);
+        return { ...current, items, filed: sanitizeFiled(s?.filed, items) };
+      },
     },
   ),
 );

@@ -13,10 +13,12 @@ import {
 } from './desktopStore';
 import { IconView } from './IconView';
 import {
+  canMove,
   canMoveTo,
   createItem,
   dropPlaceAt,
   moveItem,
+  moveTargets,
   newItemEntries,
   renameItem,
   slotPosition,
@@ -67,6 +69,7 @@ export function DesktopIcons() {
     null,
   );
   const myItems = useMyFiles((s) => s.items);
+  const filed = useMyFiles((s) => s.filed);
   const renamingId = useDesktopRename((s) => s.id);
   const closeMenu = useCallback(() => setMenu(null), []);
 
@@ -78,7 +81,7 @@ export function DesktopIcons() {
     ],
     // childrenOf reads the visitor's items from their store.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [trashed, eggIcon, eggTrashed, myItems],
+    [trashed, eggIcon, eggTrashed, myItems, filed],
   );
 
   const positionOf = (node: VNode) => {
@@ -158,6 +161,11 @@ export function DesktopIcons() {
               label: 'Rename',
               onSelect: () => useDesktopRename.setState({ id: node.id }),
             },
+          ]
+        : []),
+      // Mike's icons only offer it once there's a folder to move them to.
+      ...(isMine(node.id) || moveTargets(node.id).length > 1
+        ? [
             {
               id: 'move',
               label: 'Move To…',
@@ -207,7 +215,7 @@ export function DesktopIcons() {
             return true;
           }
           // Dropped on an open folder's window: in it goes.
-          const drop = isMine(id) ? dropPlaceAt(at, id) : null;
+          const drop = canMove(id) ? dropPlaceAt(at, id) : null;
           if (drop?.kind !== 'folder' || drop.id === DESKTOP_ID) return false;
           moveItem(id, drop.id);
           return true;

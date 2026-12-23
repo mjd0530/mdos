@@ -42,18 +42,24 @@ const toNode = (item: MyItem): VNode =>
       }
     : { id: item.id, kind: 'text', name: item.name };
 
-/** The visitor's own items in a folder (D-044). Components that show them must also
- *  subscribe to `useMyFiles` so they update. */
-export const myChildren = (folderId: string): VNode[] =>
-  useMyFiles
-    .getState()
-    .items.filter((item) => item.parent === folderId)
-    .map(toNode);
+/** What the visitor has put in a folder: any of Mike's desktop icons (D-046), then their
+ *  own items (D-044). Components that show them must also subscribe to `useMyFiles`. */
+export function myChildren(folderId: string): VNode[] {
+  const { items, filed } = useMyFiles.getState();
+  return [
+    ...desktop.children.filter((node) => filed[node.id] === folderId),
+    ...items.filter((item) => item.parent === folderId).map(toNode),
+  ];
+}
 
-/** Everything in a folder: Mike's content, then the visitor's own items. */
+/** Everything in a folder right now. */
 export function childrenOf(folder: FolderNode): VNode[] {
   if (folder.id === desktop.id) {
-    return [...desktop.children, ...myChildren(desktop.id)];
+    const { filed } = useMyFiles.getState();
+    return [
+      ...desktop.children.filter((node) => !filed[node.id]),
+      ...myChildren(desktop.id),
+    ];
   }
   return folder.children;
 }
@@ -79,7 +85,10 @@ export function pathTo(id: string): VNode[] {
     const node = findNode(current);
     if (!node) break;
     path.unshift(node);
-    current = myItem(current)?.parent ?? parentOf.get(current);
+    current =
+      myItem(current)?.parent ??
+      useMyFiles.getState().filed[current] ??
+      parentOf.get(current);
   }
   return path;
 }

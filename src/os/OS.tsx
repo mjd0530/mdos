@@ -24,7 +24,7 @@ import { MyItemDialogs } from './MyItemDialogs';
 import { MenuBar } from './menubar/MenuBar';
 import { NowPlaying } from './NowPlaying';
 import { desktop, findNode, menuItems } from '../vfs';
-import { isMine } from '../vfs/myFiles';
+import { isMine, useMyFiles } from '../vfs/myFiles';
 import { openNode } from './open';
 import { clearSaved, takeFirstVisit } from './persist';
 import { currentMode, useDeviceMode } from './device';
@@ -254,6 +254,7 @@ export function OS() {
           useWindows.getState().forgetAll();
           useDesktop.getState().cleanUp();
           useDesktop.getState().restoreAll();
+          useMyFiles.getState().unfileAll();
           usePet.getState().putEggAway();
           useSettings.getState().restoreDefaults();
           useDesktopPattern.getState().reset();

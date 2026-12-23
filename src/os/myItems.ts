@@ -124,10 +124,15 @@ export const isTrashed = (id: string) => {
   return pathTo(id).some((node) => trashed.includes(node.id));
 };
 
-/** Can this item go in this folder? Only the visitor's own items move, only into their own
- *  folders (or the desktop), and never into themselves or the Trash. */
+/** Can this icon be put in folders? The visitor's own items, and Mike's desktop icons
+ *  (D-046), though not what's inside his folders, the pet's egg or the Trash. */
+export const canMove = (id: string) =>
+  isMine(id) || desktop.children.some((node) => node.id === id);
+
+/** Can this item go in this folder? Only into the visitor's own folders (or the desktop),
+ *  and never into itself or the Trash. */
 export function canMoveTo(id: string, folderId: string): boolean {
-  if (!isMine(id)) return false;
+  if (!canMove(id)) return false;
   if (folderId === DESKTOP_ID) return true;
   if (findNode(folderId)?.kind !== 'folder' || !isMine(folderId)) return false;
   const { items } = useMyFiles.getState();
@@ -136,15 +141,22 @@ export function canMoveTo(id: string, folderId: string): boolean {
 
 /** Move an item into a folder, or onto the desktop (at `at`, if given). */
 export function moveItem(id: string, folderId: string, at?: Point) {
-  const item = useMyFiles.getState().items.find((other) => other.id === id);
-  if (!item || !canMoveTo(id, folderId)) return;
+  const node = findNode(id);
+  if (!node || !canMoveTo(id, folderId)) return;
   const desk = useDesktop.getState();
-  if (item.parent !== folderId) {
-    const name = uniqueName(item.name, namesIn(folderId, id));
+  if (parentOfItem(id) !== folderId) {
+    // Mike's names stay as they are; the visitor's get a number if theirs is taken.
+    const name = isMine(id)
+      ? uniqueName(node.name, namesIn(folderId, id))
+      : node.name;
     // Its old place on the desktop means nothing anywhere else.
     desk.forget(id);
-    useMyFiles.getState().move(id, folderId, freeSlot());
-    if (name !== item.name) useMyFiles.getState().rename(id, name);
+    if (isMine(id)) {
+      useMyFiles.getState().move(id, folderId, freeSlot());
+      if (name !== node.name) useMyFiles.getState().rename(id, name);
+    } else {
+      useMyFiles.getState().file(id, folderId === DESKTOP_ID ? null : folderId);
+    }
     playSound('putAway');
     announce(`${name} moved to ${findNode(folderId)?.name ?? 'the folder'}`);
   }
@@ -167,9 +179,13 @@ export function moveTargets(
   return targets;
 }
 
-/** The folder an item is in. */
-export const parentOfItem = (id: string) =>
-  useMyFiles.getState().items.find((item) => item.id === id)?.parent;
+/** The folder a movable icon is in. */
+export function parentOfItem(id: string): string {
+  const { items, filed } = useMyFiles.getState();
+  return (
+    items.find((item) => item.id === id)?.parent ?? filed[id] ?? DESKTOP_ID
+  );
+}
 
 /** Delete the visitor's items for good (Empty Trash), closing any windows showing them. */
 export function deleteItems(ids: readonly string[]) {

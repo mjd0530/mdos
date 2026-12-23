@@ -63,6 +63,8 @@ const centre = async (locator: Locator) => {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
+  // The desktop is drawn by the app, so a right-click before this does nothing.
+  await expect(icon(page, 'Trash')).toBeVisible();
 });
 
 test('make a text file, write in it, and find it after a reload', async ({
@@ -149,6 +151,38 @@ test('Move To… puts a file in a folder, and New works inside it', async ({
   await page.keyboard.press('Enter');
   await expect(files.getByRole('option', { name: 'Inner' })).toBeFocused();
   expect(await axe(page)).toEqual([]);
+});
+
+test('Mike’s icons go into a folder and survive it being emptied', async ({
+  page,
+}) => {
+  await make(page, 'Folder', 'Mine');
+  const menu = await menuFor(page, icon(page, 'Weather'), 'Weather');
+  await menu.getByRole('menuitem', { name: 'Move To…' }).click();
+  await page.getByRole('radio', { name: 'Mine' }).check();
+  await page.getByRole('button', { name: 'Move', exact: true }).click();
+  await expect(icon(page, 'Weather')).toHaveCount(0);
+
+  await page.reload();
+  await expect(icon(page, 'Weather')).toHaveCount(0);
+  await icon(page, 'Mine').focus();
+  await page.keyboard.press('Enter');
+  const files = page.getByRole('dialog', { name: 'Mine' });
+  await expect(files.getByRole('option', { name: 'Weather' })).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+
+  await icon(page, 'Mine').focus();
+  await page.keyboard.press('Delete');
+  await icon(page, 'Trash').focus();
+  await page.keyboard.press('Enter');
+  await page
+    .getByRole('dialog', { name: 'Trash', exact: true })
+    .getByRole('button', { name: 'Empty' })
+    .click();
+  const ask = page.getByRole('dialog', { name: 'Empty the Trash?' });
+  await expect(ask.getByText('goes back to the desktop')).toBeVisible();
+  await ask.getByRole('button', { name: 'Empty' }).click();
+  await expect(icon(page, 'Weather')).toBeAttached();
 });
 
 test('the Trash asks before deleting, and Put Away saves a file', async ({
@@ -284,6 +318,19 @@ test('touch: holding an empty spot opens the New menu', async ({
 
 test.describe('mouse', () => {
   test.skip(({ isMobile }) => isMobile, 'mouse drags on desktop only');
+
+  test('dragging one of Mike’s icons onto a folder puts it inside', async ({
+    page,
+  }) => {
+    await make(page, 'Folder', 'Box');
+    await drag(
+      page,
+      await centre(icon(page, 'Weather')),
+      await centre(icon(page, 'Box')),
+    );
+    await page.mouse.up();
+    await expect(icon(page, 'Weather')).toHaveCount(0);
+  });
 
   test('right-click makes a folder there; drag files in, out, and to the Trash', async ({
     page,

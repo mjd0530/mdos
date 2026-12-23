@@ -78,24 +78,25 @@ export function putAway(
   at?: { x: number; y: number },
   folderId?: string,
 ) {
-  if (isMine(node.id)) {
-    putMineAway(node, at, folderId);
+  if (!isEggIcon(node.id)) {
+    putItemAway(node, at, folderId);
     return;
   }
-  if (isEggIcon(node.id)) usePet.getState().putEggAway();
+  usePet.getState().putEggAway();
   useDesktop.getState().putAway(node.id, at);
   useDesktop.getState().select(node.id);
   playSound('putAway');
   announce(`${node.name} put back on the desktop`);
 }
 
-function putMineAway(
+/** The visitor's items and Mike's icons go back to whichever folder they were in. */
+function putItemAway(
   node: VNode,
   at?: { x: number; y: number },
   folderId?: string,
 ) {
   useDesktop.getState().putAway(node.id);
-  const home = parentOfItem(node.id) ?? DESKTOP_ID;
+  const home = parentOfItem(node.id);
   // Its old folder may be in the Trash itself by now: the desktop is always there.
   const to =
     folderId ??
