@@ -473,6 +473,26 @@ test('a snack turns up and the pet eats it', async ({ page }, testInfo) => {
   ).toBeAttached();
 });
 
+test('a ball never lands under a still pet, where a tap would miss it', async ({
+  page,
+}, testInfo) => {
+  test.skip(!isPhone(testInfo), 'phones have one strip of ground to share');
+  // Left alone, this drops it right where the pet stands.
+  await page.addInitScript(() => {
+    Math.random = () => 0.853;
+  });
+  await page.clock.install();
+  await seedPet(page, 0, 50);
+  await page.goto('./');
+  await expect(petOnDesktop(page, 'Pebble')).toBeVisible();
+  await page.clock.runFor(35_000);
+  const ball = page.getByRole('button', { name: 'Ball' });
+  await expect(ball).toHaveCount(1);
+  await ball.tap({ timeout: 5000 });
+  await expect(ball).toHaveCount(0);
+  await expect(page.getByText('Pebble chases the ball.')).toBeAttached();
+});
+
 test('feeding it a desktop icon puts the icon in the Trash', async ({
   page,
 }, testInfo) => {
