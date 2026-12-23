@@ -46,6 +46,7 @@ import {
   type Stage,
 } from './model';
 import { Pixels } from './Pixels';
+import { clearOf, type Point } from './place';
 import { METER_ICONS, PROPS } from './props';
 import { playPetSound, userActive } from './sounds';
 import {
@@ -171,8 +172,6 @@ const TREAT_LABEL: Record<Treat['kind'], string> = {
 /** Close enough to eat it or bat it. */
 const REACH = 16;
 
-type Point = { x: number; y: number };
-
 export default function DesktopPet() {
   const pet = usePet((s) => s.pet);
   const scene = usePet((s) => s.scene);
@@ -284,6 +283,23 @@ export default function DesktopPet() {
     if (at && size.w > 0) usePet.setState({ where: toSpot(at) });
   }, [at, size.w, toSpot]);
 
+  /** Moves a new snack or ball clear of the pet, wherever the pet is by then. */
+  const landing = useRef((spot: Spot) => spot);
+  useEffect(() => {
+    landing.current = (spot) =>
+      at
+        ? toSpot(
+            clearOf(
+              toPoint(spot),
+              at,
+              { w: W, h: H },
+              bounds.minX,
+              bounds.maxX,
+            ),
+          )
+        : spot;
+  }, [at, W, H, toPoint, toSpot, bounds.minX, bounds.maxX]);
+
   // Now and then a snack or a ball turns up (one of each at most), left of the icons.
   useEffect(() => {
     let timer: number;
@@ -301,7 +317,10 @@ export default function DesktopPet() {
             (kind) => !have.includes(kind),
           );
           const kind = kinds[Math.floor(Math.random() * kinds.length)]!;
-          state.addTreat(kind, { x: random(0.05, 0.8), y: random(0.15, 1) });
+          state.addTreat(
+            kind,
+            landing.current({ x: random(0.05, 0.8), y: random(0.15, 1) }),
+          );
           if (!treatAnnounced) {
             treatAnnounced = true;
             announce(`A ${kind} turned up on the desktop.`);
