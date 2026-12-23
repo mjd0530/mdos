@@ -297,3 +297,29 @@ test('Space plays straight after opening, without clicking first', async ({
   await expect(player.getByRole('button', { name: 'Pause' })).toBeVisible();
   await expect(nowPlaying(page)).toBeVisible();
 });
+
+test('Play tries again after a song fails to load', async ({ page }) => {
+  let requests = 0;
+  await page.route(/\.(m4a|mp3)(\?|$)/, (route) => {
+    requests++;
+    return route.abort();
+  });
+  await page.goto('./');
+  const player = await openPlayer(page);
+  const screen = await showTestTones(player);
+  await screen.getByRole('button', { name: /Low Tone/ }).click();
+  await expect(screen).toContainText("couldn't be played");
+  const before = requests;
+  await player.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect.poll(() => requests).toBeGreaterThan(before);
+  await expect(screen).toContainText("couldn't be played");
+});
+
+test('the player opens clear of the windows on the left', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'cascading windows');
+  await page.goto('./');
+  const player = await (await openPlayer(page)).boundingBox();
+  expect(player?.x).toBeGreaterThan(600);
+});

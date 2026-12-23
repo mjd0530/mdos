@@ -147,3 +147,46 @@ test.describe('sounds', () => {
     expect(await notes(page)).toBe(0);
   });
 });
+
+test('the cursor clock gets out of the way of menus', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'needs a mouse');
+  await page.goto('./');
+  await expect(page.getByTestId('cursor-clock')).toBeAttached();
+  await page.mouse.move(300, 300);
+  await page.mouse.move(310, 310);
+  await expect(page.getByTestId('cursor-clock')).toBeVisible();
+  await page
+    .getByRole('menubar')
+    .getByRole('menuitem', { name: 'File' })
+    .click();
+  await page.mouse.move(60, 60);
+  await expect(page.getByTestId('cursor-clock')).toBeHidden();
+});
+
+test('high contrast mode shows which button is pressed', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('./');
+  await page
+    .getByRole('listbox', { name: 'Desktop' })
+    .getByRole('option', { name: 'Weather', exact: true })
+    .focus();
+  await page.keyboard.press('Enter');
+  const background = (name: string) =>
+    page
+      .getByRole('dialog', { name: 'Weather' })
+      .getByRole('button', { name })
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await background('°F')).not.toBe(await background('°C'));
+});
+
+test('touch targets are at least 44px tall', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'desktop', 'touch screens');
+  await page.goto('./');
+  const heights = await page
+    .getByRole('menubar')
+    .getByRole('menuitem')
+    .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().height));
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(43);
+});

@@ -1,6 +1,7 @@
 import {
   PATTERNS,
   patternImage,
+  patternName,
   type PatternName,
 } from '../../assets/patterns';
 import { announce } from '../../os/announce';
@@ -101,7 +102,7 @@ export default function ControlPanelApp() {
                 }}
                 aria-hidden="true"
               />
-              <span>{PATTERNS[name].name}</span>
+              <span>{patternName(name, settings.display)}</span>
             </label>
           ))}
         </div>

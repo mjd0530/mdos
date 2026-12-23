@@ -73,6 +73,25 @@ export function cascadeRect(
   );
 }
 
+/** Room on the right for the first column of desktop icons. */
+const ICONS = 112;
+
+/** Right of centre, clear of the icons and of the cascade on the left: the music player. */
+export function rightRect(
+  size: Size,
+  bounds: Size,
+  min: Size = DEFAULT_MIN_SIZE,
+): Rect {
+  if (bounds.w <= 0 || bounds.h <= 0) return cascadeRect(0, size, bounds, min);
+  const x = Math.min(bounds.w * 0.55, bounds.w - ICONS - size.w);
+  const y = (bounds.h - size.h) / 3;
+  return clampRect(
+    { x: Math.max(EDGE, x), y: Math.max(EDGE, y), ...size },
+    bounds,
+    min,
+  );
+}
+
 /** A zoomed window fills the desktop, leaving room for its 1px shadow. */
 export function zoomedRect(bounds: Size): Rect {
   return {

@@ -6,6 +6,7 @@ import { playSound } from '../sounds';
 import {
   cascadeRect,
   clampRect,
+  rightRect,
   DEFAULT_MIN_SIZE,
   DEFAULT_SIZE,
   zoomedRect,
@@ -39,6 +40,8 @@ export interface OpenOptions {
   key?: string;
   /** Free-standing windows (D-035) keep their own size: never opened zoomed. */
   frameless?: boolean;
+  /** Where it opens the first time: in the cascade (default), or right of centre. */
+  place?: 'cascade' | 'right';
 }
 
 interface WindowsState {
@@ -62,8 +65,21 @@ interface WindowsState {
   /** Re-launching an open window can hand it new data (e.g. a different picture). */
   setPayload: (id: string, payload: unknown) => void;
   focus: (id: string) => void;
-  move: (id: string, x: number, y: number) => void;
-  resize: (id: string, w: number, h: number) => void;
+  /** `save: false` while a drag is under way: call saveRect when it ends. */
+  move: (
+    id: string,
+    x: number,
+    y: number,
+    options?: { save?: boolean },
+  ) => void;
+  resize: (
+    id: string,
+    w: number,
+    h: number,
+    options?: { save?: boolean },
+  ) => void;
+  /** Remember where a window is now for the next time it opens. */
+  saveRect: (id: string) => void;
   toggleZoom: (id: string) => void;
   toggleCollapse: (id: string) => void;
   /** Bring the next (1) or previous (-1) window to the front. */
@@ -121,6 +137,7 @@ export const useWindows = create<WindowsState>()(
           payload,
           key,
           frameless,
+          place = 'cascade',
         }) => {
           const { opened, bounds, remembered, openZoomed } = get();
           const id = `window-${opened + 1}`;
@@ -133,7 +150,9 @@ export const useWindows = create<WindowsState>()(
             minSize,
             rect: saved
               ? clampRect(saved, bounds, minSize)
-              : cascadeRect(opened, size, bounds, minSize),
+              : place === 'right'
+                ? rightRect(size, bounds, minSize)
+                : cascadeRect(opened, size, bounds, minSize),
             zoomed: false,
             collapsed: false,
             payload,
@@ -180,7 +199,9 @@ export const useWindows = create<WindowsState>()(
               : { order: [...state.order.filter((other) => other !== id), id] },
           ),
 
-        move: (id, x, y) => {
+        saveRect: remember,
+
+        move: (id, x, y, options) => {
           update(id, (win, bounds) =>
             win.zoomed
               ? win
@@ -189,10 +210,10 @@ export const useWindows = create<WindowsState>()(
                   rect: clampRect({ ...win.rect, x, y }, bounds, win.minSize),
                 },
           );
-          remember(id);
+          if (options?.save !== false) remember(id);
         },
 
-        resize: (id, w, h) => {
+        resize: (id, w, h, options) => {
           update(id, (win, bounds) =>
             win.zoomed || win.collapsed
               ? win
@@ -201,7 +222,7 @@ export const useWindows = create<WindowsState>()(
                   rect: clampRect({ ...win.rect, w, h }, bounds, win.minSize),
                 },
           );
-          remember(id);
+          if (options?.save !== false) remember(id);
         },
 
         toggleZoom: (id) =>

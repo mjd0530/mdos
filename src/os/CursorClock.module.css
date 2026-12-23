@@ -14,3 +14,8 @@
   pointer-events: none;
   user-select: none;
 }
+
+/* Out of the way while a menu is open, so it never covers what you're choosing. */
+:global(body:has([role='menu'])) .clock {
+  display: none;
+}

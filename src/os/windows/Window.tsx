@@ -5,6 +5,7 @@ import { playSound } from '../sounds';
 import { isOverTrash, useTrashHover } from '../trash';
 import { ScrollArea } from '../../ui/ScrollArea';
 import { WindowFrameContext, type WindowFrame } from './frame';
+import { zoomedRect } from './geometry';
 import { useWindows, type WindowInstance } from './store';
 import styles from './Window.module.css';
 
@@ -42,7 +43,12 @@ export function Window({
   frameless = false,
   children,
 }: WindowProps) {
-  const { id, title, rect, zoomed, collapsed } = win;
+  const { id, title, rect, zoomed } = win;
+  // Phones have no way to expand a window, so one collapsed before the screen narrowed opens.
+  const collapsed = win.collapsed && !phone;
+  // One opened before the screen narrowed isn't zoomed, but still fills a phone.
+  const bounds = useWindows((s) => s.bounds);
+  const shown = phone && !frameless ? zoomedRect(bounds) : rect;
   const ref = useRef<HTMLElement>(null);
   const titleId = useId();
   const hintId = useId();
@@ -84,7 +90,7 @@ export function Window({
   }, [active]);
 
   const startDrag = (kind: 'move' | 'resize') => (event: PointerEvent) => {
-    if (event.button !== 0 || (phone && frameless)) return;
+    if (event.button !== 0 || phone) return;
     if (
       kind === 'move' &&
       (event.target as Element).closest('button, input, a, [data-no-drag]')
@@ -107,7 +113,7 @@ export function Window({
     const dx = event.clientX - start.pointerX;
     const dy = event.clientY - start.pointerY;
     if (start.kind === 'move') {
-      actions.move(id, start.rect.x + dx, start.rect.y + dy);
+      actions.move(id, start.rect.x + dx, start.rect.y + dy, { save: false });
       if (frameless) {
         const over = isOverTrash(event.clientX, event.clientY);
         const hover = useTrashHover.getState().windowId;
@@ -115,13 +121,16 @@ export function Window({
         if (!over && hover === id) useTrashHover.setState({ windowId: null });
       }
     } else {
-      actions.resize(id, start.rect.w + dx, start.rect.h + dy);
+      actions.resize(id, start.rect.w + dx, start.rect.h + dy, {
+        save: false,
+      });
     }
   };
 
   const endDrag = () => {
     const start = drag.current;
     drag.current = null;
+    if (start) actions.saveRect(id);
     if (useTrashHover.getState().windowId !== id) return;
     useTrashHover.setState({ windowId: null });
     // Only a drag that is under way can drop the window on the Trash.
@@ -133,6 +142,7 @@ export function Window({
   };
 
   const cancelDrag = () => {
+    if (drag.current) actions.saveRect(id);
     drag.current = null;
     if (useTrashHover.getState().windowId === id) {
       useTrashHover.setState({ windowId: null });
@@ -141,7 +151,7 @@ export function Window({
 
   const onTitleKeyDown = (event: KeyboardEvent) => {
     const direction = ARROWS[event.key];
-    if (!direction) return;
+    if (!direction || phone) return;
     event.preventDefault();
     event.stopPropagation();
     const [dx, dy] = direction;
@@ -234,10 +244,10 @@ export function Window({
       data-collapsed={collapsed || undefined}
       className={`${chrome.window} ${active ? '' : chrome.inactive} ${styles.window}`}
       style={{
-        left: rect.x,
-        top: rect.y,
-        width: rect.w,
-        height: collapsed ? undefined : rect.h,
+        left: shown.x,
+        top: shown.y,
+        width: shown.w,
+        height: collapsed ? undefined : shown.h,
         zIndex: z,
       }}
       onPointerDownCapture={() => actions.focus(id)}
@@ -250,7 +260,7 @@ export function Window({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onDoubleClick={(event) => {
-          if (!(event.target as Element).closest('button')) {
+          if (!phone && !(event.target as Element).closest('button')) {
             actions.toggleCollapse(id);
           }
         }}
@@ -296,27 +306,26 @@ export function Window({
         </span>
       )}
 
-      {!collapsed && (
-        <ScrollArea
-          active={active}
-          className={styles.body}
-          corner={
-            !zoomed && (
-              <div
-                className={`${styles.grow} ${active ? styles.growActive : ''}`}
-                data-testid="grow-box"
-                aria-hidden="true"
-                onPointerDown={startDrag('resize')}
-                onPointerMove={onDragMove}
-                onPointerUp={endDrag}
-                onPointerCancel={endDrag}
-              />
-            )
-          }
-        >
-          {children}
-        </ScrollArea>
-      )}
+      {/* Collapsed, the contents stay (scrolled, half-typed) but can't be seen or reached. */}
+      <ScrollArea
+        active={active}
+        className={`${styles.body} ${collapsed ? styles.collapsedBody : ''}`}
+        corner={
+          !zoomed && (
+            <div
+              className={`${styles.grow} ${active ? styles.growActive : ''}`}
+              data-testid="grow-box"
+              aria-hidden="true"
+              onPointerDown={startDrag('resize')}
+              onPointerMove={onDragMove}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+            />
+          )
+        }
+      >
+        {children}
+      </ScrollArea>
     </section>
   );
 }

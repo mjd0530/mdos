@@ -8,6 +8,8 @@ export interface SystemActions {
   launch: (appId: string) => void;
   openNode: (node: VNode) => void;
   newItem: (kind: 'folder' | 'text') => void;
+  /** Open the selected desktop icon. */
+  open: () => void;
   rename: () => void;
   closeWindow: () => void;
   nextWindow: () => void;
@@ -23,6 +25,8 @@ export interface SystemState {
   /** Is there an active window for Close / Next to act on? */
   hasWindow: boolean;
   windowCount: number;
+  /** Is a desktop icon selected for File → Open? */
+  canOpen: boolean;
   /** Is a desktop icon (not the Trash) selected for File → Move to Trash? */
   canTrash: boolean;
   /** Is it one the visitor made, so File → Rename works on it? */
@@ -34,8 +38,8 @@ export interface SystemState {
 }
 
 /**
- * The system menus. Items that depend on later steps (windows, Files, persistence) are
- * present but disabled so the menu bar already reads like a complete System 7 machine.
+ * The system menus. An item is greyed out only while there's nothing for it to act on;
+ * Edit and View are left out until something in them works (D-045).
  */
 export function systemMenus(
   actions: SystemActions,
@@ -89,8 +93,9 @@ export function systemMenus(
           kind: 'command',
           id: 'open',
           label: 'Open',
-          shortcut: 'O',
-          disabled: true,
+          keyHint: { label: 'Enter', aria: 'Enter' },
+          disabled: !state.canOpen,
+          onSelect: actions.open,
         },
         { kind: 'separator', id: 'sep1' },
         {
@@ -125,56 +130,6 @@ export function systemMenus(
           disabled: !state.canTrash,
           onSelect: actions.moveToTrash,
         },
-      ],
-    },
-    {
-      id: 'edit',
-      label: 'Edit',
-      items: [
-        {
-          kind: 'command',
-          id: 'undo',
-          label: 'Undo',
-          shortcut: 'Z',
-          disabled: true,
-        },
-        { kind: 'separator', id: 'sep1' },
-        {
-          kind: 'command',
-          id: 'cut',
-          label: 'Cut',
-          shortcut: 'X',
-          disabled: true,
-        },
-        {
-          kind: 'command',
-          id: 'copy',
-          label: 'Copy',
-          shortcut: 'C',
-          disabled: true,
-        },
-        {
-          kind: 'command',
-          id: 'paste',
-          label: 'Paste',
-          shortcut: 'V',
-          disabled: true,
-        },
-        {
-          kind: 'command',
-          id: 'select-all',
-          label: 'Select All',
-          shortcut: 'A',
-          disabled: true,
-        },
-      ],
-    },
-    {
-      id: 'view',
-      label: 'View',
-      items: [
-        { kind: 'command', id: 'by-icon', label: 'by Icon', disabled: true },
-        { kind: 'command', id: 'by-name', label: 'by Name', disabled: true },
       ],
     },
     {

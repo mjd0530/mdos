@@ -16,6 +16,7 @@ import {
   emptyTrash,
   moveToTrash,
   selectedEgg,
+  TRASH,
   useEmptyTrashAlert,
 } from './trash';
 import { createItem, useDesktopRename } from './myItems';
@@ -34,6 +35,7 @@ import { systemMenus } from './menus';
 import { PET_ICON } from '../assets/pet/icons';
 import { SPECIES_LABEL } from '../assets/pet/art';
 import { NOTE, playPetSound, userActive } from '../pet/sounds';
+import { hatchEgg } from '../pet/desktop';
 import { usePet } from '../pet/store';
 import styles from './OS.module.css';
 import { useWindows } from './windows/store';
@@ -72,10 +74,10 @@ export function OS() {
   const windowCount = useWindows((s) => s.windows.length);
   const activeId = useWindows((s) => s.order.at(-1));
   const selectedIcon = useDesktop((s) => s.selectedId);
-  const canTrash =
-    device !== 'phone' && !!selectedIcon && selectedIcon !== TRASH_ID;
+  const canOpen = device !== 'phone' && !!selectedIcon;
+  const canTrash = canOpen && selectedIcon !== TRASH_ID;
   const canRename = canTrash && isMine(selectedIcon);
-  const emptyTrashOpen = useEmptyTrashAlert((s) => s.open);
+  const emptyTrashAlert = useEmptyTrashAlert((s) => s.open);
   const askingGoodbye = usePet((s) => s.askingGoodbye);
   const pet = usePet((s) => s.pet);
   const petScene = usePet((s) => s.scene);
@@ -107,6 +109,15 @@ export function OS() {
               useWindows.getState().windows.length > 0;
             if (id && !covered) useDesktopRename.setState({ id });
           },
+          open: () => {
+            const id = useDesktop.getState().selectedId;
+            if (id && selectedEgg(id)) hatchEgg();
+            else if (id === TRASH_ID) openNode(TRASH);
+            else {
+              const node = id ? findNode(id) : undefined;
+              if (node) openNode(node);
+            }
+          },
           rename: () =>
             useDesktopRename.setState({ id: useDesktop.getState().selectedId }),
           closeWindow: () => {
@@ -131,13 +142,14 @@ export function OS() {
         {
           hasWindow: activeId !== undefined,
           windowCount,
+          canOpen,
           canTrash,
           canRename,
           markMenuApps: MARK_MENU_APPS,
           markMenuItems: menuItems,
         },
       ),
-    [activeId, windowCount, canTrash, canRename],
+    [activeId, windowCount, canOpen, canTrash, canRename],
   );
 
   // Ctrl+` cycles windows (Shift reverses). ⌘` is taken by macOS for browser windows.
@@ -220,9 +232,11 @@ export function OS() {
           <li>↑ ↓: choose an item; Enter selects it</li>
           <li>Esc: close a menu or alert</li>
           <li>Ctrl+`: next window (add Shift for the previous one)</li>
+          <li>Enter: open the selected icon</li>
           <li>F2: rename a file or folder you made</li>
           <li>Delete: move an icon to the Trash</li>
           <li>Shift+F10: more choices for an icon</li>
+          <li>Space: play or pause, in the music player</li>
           <li>Window title focused: arrows move, Shift+arrows resize</li>
         </ul>
       </Alert>
@@ -231,8 +245,8 @@ export function OS() {
         open={alert === 'reset'}
         title="Reset the desktop?"
         buttons={[
-          { value: 'cancel', label: 'Cancel' },
-          { value: 'reset', label: 'Reset', isDefault: true },
+          { value: 'reset', label: 'Reset' },
+          { value: 'cancel', label: 'Cancel', isDefault: true },
         ]}
         onClose={(value) => {
           setAlert(null);
@@ -250,23 +264,33 @@ export function OS() {
         <p>
           All windows close, icons and windows go back to where they started
           (including anything in the Trash), and Control Panel settings return
-          to their defaults. Files and folders you made are kept.
+          to their defaults. Files and folders you made are kept
+          {pet ? `, and ${pet.name} stays too` : ''}.
         </p>
       </Alert>
 
       <Alert
-        open={emptyTrashOpen}
+        open={emptyTrashAlert === 'refused'}
         title="Error! Hey, whaddaya think you're doing?"
         icon="stop"
         sound="error"
         buttons={[{ value: 'ok', label: 'Sorry!', isDefault: true }]}
-        onClose={() => useEmptyTrashAlert.setState({ open: false })}
+        onClose={() => useEmptyTrashAlert.setState({ open: null })}
       >
         <p>
           That's Mike's stuff! Nothing on this computer gets thrown away for
           good. Drag things out of the Trash, or right-click and choose Put
           Away.
         </p>
+      </Alert>
+
+      <Alert
+        open={emptyTrashAlert === 'empty'}
+        title="The Trash is already empty"
+        icon="trash"
+        onClose={() => useEmptyTrashAlert.setState({ open: null })}
+      >
+        <p>There's nothing in it to throw away.</p>
       </Alert>
 
       <MyItemDialogs />

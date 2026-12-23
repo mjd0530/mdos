@@ -5,6 +5,8 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
+  // Keys pressed before the desktop is drawn would go nowhere.
+  await expect(page.getByRole('menubar')).toBeVisible();
 });
 
 const title = (page: import('@playwright/test').Page, name: string) =>

@@ -162,5 +162,6 @@ describe('plain music page', () => {
     expect(page).toContain('First (0:12)');
     expect(page).toContain('Line one\nLine two');
     expect(pages.get('plain/index.html')).toContain('plain/music/');
+    expect(pages.get('plain/index.html')).toContain('with lyrics');
   });
 });

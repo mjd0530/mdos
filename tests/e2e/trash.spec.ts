@@ -215,3 +215,18 @@ test('the Trash window’s Empty button shows the error alert and keeps everythi
   await expect(alert).toBeHidden();
   await expect(trash.getByRole('option', { name: 'Weather' })).toBeVisible();
 });
+
+test('emptying an empty Trash says so instead of scolding', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(testInfo), 'phones: the Empty button is disabled');
+  await page
+    .getByRole('menubar')
+    .getByRole('menuitem', { name: 'Special', exact: true })
+    .click();
+  await page.getByRole('menuitem', { name: 'Empty Trash…' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'The Trash is already empty' }),
+  ).toBeVisible();
+  await expect(page.getByText("That's Mike's stuff!")).toBeHidden();
+});

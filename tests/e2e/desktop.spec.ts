@@ -190,3 +190,21 @@ test('the Sketchbook opens, empty until drawings are added', async ({
   await expect(sketchbook.getByText('0 items')).toBeVisible();
   await expect(sketchbook.getByText('This folder is empty.')).toBeVisible();
 });
+
+test('File → Open opens the selected icon', async ({ page }, testInfo) => {
+  test.skip(isPhone(testInfo), 'phones open on a tap, with nothing selected');
+  await page.goto('./');
+  const menubar = page.getByRole('menubar');
+  const open = page.getByRole('menuitem', { name: 'Open', exact: true });
+  await menubar.getByRole('menuitem', { name: 'File' }).click();
+  await expect(open).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Escape');
+
+  await page
+    .getByRole('listbox', { name: 'Desktop' })
+    .getByRole('option', { name: 'Weather', exact: true })
+    .focus();
+  await menubar.getByRole('menuitem', { name: 'File' }).click();
+  await open.click();
+  await expect(page.getByRole('dialog', { name: 'Weather' })).toBeVisible();
+});
