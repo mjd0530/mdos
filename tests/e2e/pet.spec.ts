@@ -394,6 +394,60 @@ test('its details stay on screen at the edge of the desktop', async ({
   }
 });
 
+test('its details open whole when it walks under a still pointer', async ({
+  page,
+}, testInfo) => {
+  test.skip(isPhone(testInfo), 'no hover on phones');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // Every stroll goes up and to the left.
+  await page.addInitScript(() => {
+    Math.random = () => 0.31;
+  });
+  await seedPet(page, 0);
+  await page.goto('./');
+  const pet = petOnDesktop(page, 'Pebble');
+  const { width, height } = page.viewportSize()!;
+  // Put it down at the right edge, and leave it alone until it sets off.
+  const from = (await pet.boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(width - 4, height / 2, { steps: 8 });
+  await page.mouse.up();
+  await page.mouse.move(width / 2, 60);
+  await pet.blur(); // it holds still while it has focus
+  const walking = () =>
+    pet.evaluate((el) => el.parentElement!.style.transition.includes('left'));
+  await expect.poll(walking, { intervals: [50] }).toBe(true);
+  // The pointer is over it without having moved. Measured at once: the walk ends by itself.
+  const right = await pet.evaluate(async (el) => {
+    el.dispatchEvent(
+      new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+    );
+    await new Promise((done) => setTimeout(done, 100));
+    const card = el.parentElement!.querySelector('[class*="card"]');
+    return card?.getBoundingClientRect().right;
+  });
+  expect(right).toBeLessThanOrEqual(width);
+  expect(await walking()).toBe(false);
+});
+
+test('its age is up to date after the computer has slept', async ({
+  page,
+}, testInfo) => {
+  await page.clock.install();
+  await seedPet(page, 0);
+  await page.goto('./');
+  const pet = petOnDesktop(page, 'Pebble');
+  await expect(pet).toBeVisible();
+  // A day goes by without a timer firing.
+  await page.clock.setSystemTime(Date.now() + DAY);
+  if (isPhone(testInfo)) await pet.tap();
+  else await pet.hover();
+  await expect(
+    page.getByText('Pebble, Kid, 3 days old', { exact: true }),
+  ).toBeVisible();
+});
+
 test('a snack turns up and the pet eats it', async ({ page }, testInfo) => {
   // Keep the pet still and drop the snack well left of it. Left to chance, the pet can
   // walk over the snack, or eat it first, before the tap gets there.

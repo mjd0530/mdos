@@ -451,6 +451,13 @@ export default function DesktopPet() {
     return () => window.clearTimeout(timer);
   }, [caption]);
 
+  // Its details are up to date whenever they open: after the computer has slept, the
+  // minute clock (usePetClock) can be behind.
+  const detailsOpen = labels || menu !== null;
+  useEffect(() => {
+    if (detailsOpen) usePet.getState().tick();
+  }, [detailsOpen]);
+
   // A low meter plays a gentle warning once per visit (its tiny icon blinks).
   useEffect(() => {
     if (!pet) return;
@@ -901,7 +908,11 @@ export default function DesktopPet() {
                 else openMenuBeside();
               }}
               onPointerEnter={(event) => {
-                if (event.pointerType === 'mouse') setLabels(true);
+                if (event.pointerType !== 'mouse') return;
+                setLabels(true);
+                // It may have walked under a pointer that isn't moving: stop, so the
+                // card opens where it is and not for where it was heading.
+                noticePointer();
               }}
               onPointerLeave={() => {
                 setLabels(false);
