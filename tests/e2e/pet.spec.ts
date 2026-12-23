@@ -395,6 +395,12 @@ test('its details stay on screen at the edge of the desktop', async ({
 });
 
 test('a snack turns up and the pet eats it', async ({ page }, testInfo) => {
+  // Keep the pet still and drop the snack well left of it. Left to chance, the pet can
+  // walk over the snack, or eat it first, before the tap gets there.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
   await page.clock.install();
   await seedPet(page, 0, 50);
   await page.goto('./');
